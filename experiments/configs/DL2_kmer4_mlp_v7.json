@@ -1,0 +1,33 @@
+{
+  "description": "Deep learning on the k-mer task: MLP on the same inputs as the served k-mer model G_kmer_deploy (antibiotic + 256 4-mer frequencies + GC + length), same genomes, split and threshold rule [cleaning v7, no plasmid records]",
+  "data": {
+    "genomes": "genomes_full",
+    "min_genome_bp": 500000
+  },
+  "split": {
+    "strategy": "grouped",
+    "test_size": 0.2,
+    "seed": 42
+  },
+  "features": {
+    "target_encoding": "none",
+    "base": [
+      "Antibiotic"
+    ],
+    "kmers": {
+      "k": 4,
+      "extras": true
+    }
+  },
+  "model": {
+    "type": "mlp"
+  },
+  "threshold": {
+    "strategy": "vme_constrained",
+    "vme_budget": 0.1
+  },
+  "evaluation": {
+    "n_boot": 200
+  },
+  "id": "DL2_kmer4_mlp_v7"
+}

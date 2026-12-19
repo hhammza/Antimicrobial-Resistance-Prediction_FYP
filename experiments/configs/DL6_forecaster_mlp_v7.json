@@ -1,0 +1,29 @@
+{
+  "description": "Deep learning on the served forecaster's full setup: MLP with entity embeddings, same rows, split, OOF rate features, isotonic calibration and threshold rule as D3_forecaster_deploy_v7 (no monotone constraint: a plain MLP has none) [cleaning v7]",
+  "data": {
+    "taxon_level": "species",
+    "source": "amr_full"
+  },
+  "split": {
+    "strategy": "grouped",
+    "test_size": 0.2,
+    "seed": 42
+  },
+  "features": {
+    "target_encoding": "oof"
+  },
+  "model": {
+    "type": "mlp"
+  },
+  "calibration": {
+    "method": "isotonic"
+  },
+  "threshold": {
+    "strategy": "vme_constrained",
+    "vme_budget": 0.1
+  },
+  "evaluation": {
+    "n_boot": 200
+  },
+  "id": "DL6_forecaster_mlp_v7"
+}

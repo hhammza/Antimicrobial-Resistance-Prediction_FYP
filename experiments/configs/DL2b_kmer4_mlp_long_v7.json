@@ -1,0 +1,37 @@
+{
+  "description": "DL2_kmer4_mlp_v7 trained longer: its validation AUC was still rising at the 30-epoch cap, so up to 100 epochs with patience 5; same inputs, genomes, split and threshold rule as G_kmer_deploy [cleaning v7, no plasmid records]",
+  "data": {
+    "genomes": "genomes_full",
+    "min_genome_bp": 500000
+  },
+  "split": {
+    "strategy": "grouped",
+    "test_size": 0.2,
+    "seed": 42
+  },
+  "features": {
+    "target_encoding": "none",
+    "base": [
+      "Antibiotic"
+    ],
+    "kmers": {
+      "k": 4,
+      "extras": true
+    }
+  },
+  "model": {
+    "type": "mlp",
+    "params": {
+      "max_epochs": 100,
+      "patience": 5
+    }
+  },
+  "threshold": {
+    "strategy": "vme_constrained",
+    "vme_budget": 0.1
+  },
+  "evaluation": {
+    "n_boot": 200
+  },
+  "id": "DL2b_kmer4_mlp_long_v7"
+}
