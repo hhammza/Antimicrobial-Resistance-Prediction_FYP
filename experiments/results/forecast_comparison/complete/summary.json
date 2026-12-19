@@ -1,0 +1,9 @@
+{
+  "run": "complete",
+  "training_rows": 5231402,
+  "test_rows": 1569432,
+  "lab_test_rows": 129633,
+  "top_model": "XGBoost",
+  "tied_with_top": [],
+  "best_deep_learning": "MLP"
+}
