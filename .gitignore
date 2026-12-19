@@ -251,6 +251,10 @@ catboost_info/
 
 experiments/cache/
 experiments/results/*/predictions.csv
+# notebooks/07: test scores of every model (about 100 MB per run) and CatBoost's log
+experiments/results/forecast_comparison/*/test_predictions.parquet
+experiments/results/forecast_comparison/*/checkpoints/
+experiments/results/forecast_comparison/*/models/
 experiments/results/*/model/
 
 
