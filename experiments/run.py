@@ -127,7 +127,12 @@ def run(cfg, verbose=True):
             features.remove(drop)
     cat_features = [c for c in algorithms.CAT_FEATURES if c in features]
 
-    X = df[features]
+    # The deep genome models (algorithms/genome_cnn_model.py) read each
+    # genome's k-mer image from the cache by its ID, so they get the ID column
+    # too. It is a lookup key, never a learned input, and not in `features`.
+    model_cls = algorithms.REGISTRY.get(cfg['model'].get('type', 'lightgbm'))
+    id_cols = ['Genome ID'] if getattr(model_cls, 'needs_genome_id', False) else []
+    X = df[features + id_cols]
     y = df['target'].to_numpy()
 
     X_train_all, X_test = algorithms.align_categories(
@@ -521,8 +526,8 @@ def export_inference_bundle(run_dir, df, train_mask, features, cat_features,
     with open(os.path.join(model_dir, 'feature_meta.json'), 'w') as fh:
         json.dump({
             'model_type': cfg['model'].get('type', 'lightgbm'),
-            'model_file': 'model.txt' if cfg['model'].get('type', 'lightgbm') == 'lightgbm'
-                          else 'model.joblib',
+            'model_file': {'lightgbm': 'model.txt', 'mlp': 'model.pt', 'genome_cnn': 'model.pt'}
+                          .get(cfg['model'].get('type', 'lightgbm'), 'model.joblib'),
             'features': features,
             'categorical_features': cat_features,
             'category_levels': levels,
