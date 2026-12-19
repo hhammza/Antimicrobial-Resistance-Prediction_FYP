@@ -7,7 +7,10 @@
     ├── random_forest_model.py RandomForest    "type": "random_forest"
     ├── xgboost_model.py       XGBoost         "type": "xgboost"
     ├── catboost_model.py      CatBoost        "type": "catboost"
-    └── rule_model.py          gene lookup     "type": "gene_rule" (nothing learned)
+    ├── rule_model.py          gene lookup     "type": "gene_rule" (nothing learned)
+    ├── mlp_model.py           deep network    "type": "mlp" (PyTorch, same columns as the rest)
+    ├── genome_cnn_model.py    CNN / ResNet18  "type": "genome_cnn" (PyTorch, genome k-mer image)
+    └── deep_common.py         what the two PyTorch models share
 
 To add one: write a class with fit/predict_proba/save/info (see base.py), then
 add a line to REGISTRY below. run.py needs no change, and every existing result
@@ -15,15 +18,18 @@ stays comparable because nothing else in the pipeline moves.
 """
 from .base import CAT_FEATURES, align_categories, build_sklearn_preprocessor
 from .catboost_model import CatBoostModel
+from .genome_cnn_model import GenomeCNNModel
 from .lightgbm_model import LightGBMModel
 from .logistic_model import LogisticModel
+from .mlp_model import MLPModel
 from .random_forest_model import RandomForestModel
 from .rule_model import GeneRuleModel
 from .xgboost_model import XGBoostModel
 
 __all__ = ['CAT_FEATURES', 'align_categories', 'build_sklearn_preprocessor',
            'build_model', 'REGISTRY', 'LightGBMModel', 'LogisticModel',
-           'RandomForestModel', 'XGBoostModel', 'CatBoostModel', 'GeneRuleModel']
+           'RandomForestModel', 'XGBoostModel', 'CatBoostModel', 'GeneRuleModel',
+           'MLPModel', 'GenomeCNNModel']
 
 #: config "model": {"type": ...}  →  class
 REGISTRY = {
@@ -33,6 +39,8 @@ REGISTRY = {
     'xgboost': XGBoostModel,
     'catboost': CatBoostModel,
     'gene_rule': GeneRuleModel,
+    'mlp': MLPModel,                  # PyTorch is imported only when one is trained
+    'genome_cnn': GenomeCNNModel,
 }
 
 
