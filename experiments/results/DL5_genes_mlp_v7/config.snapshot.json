@@ -1,0 +1,35 @@
+{
+  "description": "Deep learning on the gene task: MLP on the same inputs as the served gene model G_genes_deploy (AMRFinderPlus genes in >= 50 genomes, drug-aware gene features, antibiotic, drug class), same genomes, split and threshold rule [cleaning v7, no plasmid records]",
+  "data": {
+    "genomes": "gene_matrix",
+    "min_genome_bp": 500000
+  },
+  "split": {
+    "strategy": "grouped",
+    "test_size": 0.2,
+    "seed": 42
+  },
+  "features": {
+    "target_encoding": "none",
+    "base": [
+      "Antibiotic",
+      "drug_class"
+    ],
+    "genes": {
+      "raw": true,
+      "min_genomes": 50,
+      "drug_aware": true
+    }
+  },
+  "model": {
+    "type": "mlp"
+  },
+  "threshold": {
+    "strategy": "vme_constrained",
+    "vme_budget": 0.1
+  },
+  "evaluation": {
+    "n_boot": 200
+  },
+  "id": "DL5_genes_mlp_v7"
+}

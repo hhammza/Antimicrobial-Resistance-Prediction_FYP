@@ -1,0 +1,32 @@
+{
+  "description": "CNN on each genome's 6-mer image (FCGR, 64x64) + GC + length, one output per antibiotic, trained from scratch; same genomes, split and threshold rule as G_kmer_deploy [cleaning v7, no plasmid records]",
+  "data": {
+    "genomes": "genomes_full",
+    "min_genome_bp": 500000
+  },
+  "split": {
+    "strategy": "grouped",
+    "test_size": 0.2,
+    "seed": 42
+  },
+  "features": {
+    "target_encoding": "none",
+    "base": [
+      "Antibiotic"
+    ]
+  },
+  "model": {
+    "type": "genome_cnn",
+    "params": {
+      "arch": "cnn"
+    }
+  },
+  "threshold": {
+    "strategy": "vme_constrained",
+    "vme_budget": 0.1
+  },
+  "evaluation": {
+    "n_boot": 200
+  },
+  "id": "DL3_kmer6_cnn_v7"
+}
