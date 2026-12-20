@@ -16,7 +16,11 @@ import type { Source } from '../lib/assistant';
 
 /* ---- inline: **bold**, *italic*, `code`, [1] ------------------------ */
 
-const INLINE = /(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`|\[\d+\])/g;
+/* Citations come in two shapes. gpt-oss writes them with full-width CJK
+   brackets (【4】), other models with ASCII ([4]); both mean the same passage, and
+   a bracket that is not matched here is shown as the literal character it is. */
+const INLINE = /(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`|\[\d+\]|【\d+】)/g;
+const CITE = /^[[【](\d+)[\]】]$/;
 
 function Citation({ n, sources }: { n: number; sources: Source[] }) {
   const source = sources.find(s => s.n === n);
@@ -41,7 +45,7 @@ function inline(text: string, sources: Source[], key: string): ReactNode[] {
     if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
       return <em key={k}>{part.slice(1, -1)}</em>;
     }
-    const cite = /^\[(\d+)\]$/.exec(part);
+    const cite = CITE.exec(part);
     if (cite) return <Citation key={k} n={Number(cite[1])} sources={sources} />;
     return <span key={k}>{part}</span>;
   });
@@ -50,7 +54,7 @@ function inline(text: string, sources: Source[], key: string): ReactNode[] {
 /* ---- blocks --------------------------------------------------------- */
 
 type Block =
-  | { kind: 'p'; lines: string[] }
+  | { kind: 'p'; lines: string[]; hard: boolean[] }
   | { kind: 'h'; level: number; text: string }
   | { kind: 'ul'; items: string[] }
   | { kind: 'ol'; items: string[] }
@@ -126,13 +130,15 @@ export function parseBlocks(text: string): Block[] {
     }
 
     const para: string[] = [];
+    const hard: boolean[] = [];
     while (i < lines.length && lines[i].trim() && !HEADING.test(lines[i])
            && !BULLET.test(lines[i]) && !NUMBER.test(lines[i]) && !FENCE.test(lines[i])
            && !(ROW.test(lines[i]) && i + 1 < lines.length && RULE.test(lines[i + 1]))) {
       para.push(lines[i].trim());
+      hard.push(/ {2,}$/.test(lines[i]));      /* Markdown's hard line break */
       i += 1;
     }
-    blocks.push({ kind: 'p', lines: para });
+    blocks.push({ kind: 'p', lines: para, hard });
   }
 
   return blocks;
@@ -191,8 +197,17 @@ export default function AnswerText({ text, sources = [], compact = false }:
             </div>
           );
         }
+        /* Markdown's hard break: a line ending in two spaces stays a line.
+           The served model writes its "**Label:** value" rows that way. */
         return (
-          <p key={key} className="answer-p">{inline(b.lines.join(' '), sources, key)}</p>
+          <p key={key} className="answer-p">
+            {b.lines.map((line, j) => (
+              <span key={j}>
+                {inline(line.replace(/\s+$/, ''), sources, `${key}-${j}`)}
+                {j < b.lines.length - 1 && (b.hard[j] ? <br /> : ' ')}
+              </span>
+            ))}
+          </p>
         );
       })}
     </div>

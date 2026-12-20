@@ -106,6 +106,33 @@ describe('the formatted answer', () => {
     expect(container.textContent).toContain('onerror="alert(2)"');
   });
 
+  it('reads the full-width citations gpt-oss writes', () => {
+    /* The live Groq answer on 2026-12-20 cited its passages as 【4】【1】,
+       not [4][1]. Both mean the same passage. */
+    const { container } = render(
+      <AnswerText text={'The threshold is 0.15\u30101\u3011\u30102\u3011.'} sources={SOURCES} />);
+    const cites = container.querySelectorAll('sup.answer-cite');
+    expect(cites).toHaveLength(2);
+    expect(cites[0]).toHaveAttribute('title', 'The served forecaster — docs/models.md');
+    expect(cites[1]).toHaveAttribute('title', 'Test results — docs/results.md');
+  });
+
+  it("keeps Markdown's hard line break, two spaces at the end of a line", () => {
+    const { container } = render(
+      <AnswerText text={'**Served model:** LightGBM  \n**Threshold:** 0.15'} />);
+    expect(container.querySelectorAll('p')).toHaveLength(1);
+    expect(container.querySelector('br')).toBeInTheDocument();
+    expect(container.querySelectorAll('strong')).toHaveLength(2);
+  });
+
+  it('joins an ordinary wrapped line with a space, not a break', () => {
+    const { container } = render(
+      <AnswerText text={'a sentence that\nwraps in the source'} />);
+    expect(container.querySelector('br')).toBeNull();
+    expect(container.querySelector('p')?.textContent)
+      .toBe('a sentence that wraps in the source');
+  });
+
   it('renders an empty answer without throwing', () => {
     const { container } = render(<AnswerText text="" />);
     expect(container.querySelector('.answer-body')).toBeInTheDocument();
