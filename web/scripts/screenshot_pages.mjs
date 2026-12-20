@@ -16,7 +16,15 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
 const args = process.argv.slice(2);
-const base = (args[args.indexOf('--base') + 1] || 'http://127.0.0.1:5173').replace(/\/$/, '');
+
+/* indexOf returns -1 for a flag that is absent, and args[-1 + 1] is args[0],
+   which is the NEXT flag: --base once arrived as the browser channel. */
+function flag(name, fallback) {
+  const at = args.indexOf(name);
+  return at === -1 ? fallback : (args[at + 1] ?? fallback);
+}
+
+const base = flag('--base', 'http://127.0.0.1:5173').replace(/\/$/, '');
 /* Next to the script's own package, so it does not matter where it is run from. */
 const outRoot = path.resolve(import.meta.dirname, '..', 'screenshots');
 
@@ -33,8 +41,7 @@ const SIZES = [
 /* Use a browser already on the machine (--channel chrome|msedge) rather than
    Playwright's own download, which this network could not finish. Pass
    --download to use the bundled one once `npx playwright install` has run. */
-const channel = args.includes('--download') ? undefined
-  : (args[args.indexOf('--channel') + 1] || 'chrome');
+const channel = args.includes('--download') ? undefined : flag('--channel', 'chrome');
 const browser = await chromium.launch(channel ? { channel } : {});
 let problems = 0;
 

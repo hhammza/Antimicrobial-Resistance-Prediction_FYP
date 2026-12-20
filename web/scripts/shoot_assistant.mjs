@@ -5,7 +5,9 @@ import { chromium } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
-const base = 'http://127.0.0.1:5173';
+const args = process.argv.slice(2);
+const at = args.indexOf('--base');
+const base = (at === -1 ? 'http://127.0.0.1:5173' : args[at + 1]).replace(/\/$/, '');
 const out = path.resolve(import.meta.dirname, '..', 'screenshots', 'assistant');
 await mkdir(out, { recursive: true });
 
@@ -29,7 +31,7 @@ for (const size of [{ n: 'mobile-360', w: 360, h: 740, m: true },
   await page.getByLabel(/your question about this project/i)
             .fill('Which model is served in the backend?');
   await page.getByRole('button', { name: /send the question/i }).click();
-  await page.waitForSelector('.answer-body', { timeout: 40000 });
+  await page.waitForSelector('.answer-body', { timeout: 90000 });
   await page.waitForTimeout(500);
   await page.screenshot({ path: path.join(out, `${size.n}-3-answer.png`) });
 
