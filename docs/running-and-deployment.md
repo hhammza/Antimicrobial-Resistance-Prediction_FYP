@@ -67,6 +67,41 @@ The image holds `backend/` only (about 21 MB of code and models, plus AMRFinderP
 
 AMRFinderPlus's database is pinned to **2026-08-07.1**, the version the gene model was trained with, instead of the newest one `amrfinder -u` would fetch: `backend/docker/fetch_amrfinder_db.py` downloads exactly that version from NCBI (43 files, about 130 MB) and the build stops if a file is missing or the version differs; `AMRFINDER_DATABASE` points at it. To move to a newer database, change `AMRFINDER_DB_VERSION` in the Dockerfile together with a gene model retrained on it. With AMRFinderPlus in the image, `/predict` serves the gene model; check `/api/health/` → `models.kmer_resistance.searches_genes` is `true`.
 
+### Deployment (Render for the API, Vercel for the React site)
+
+The free-tier route, configured in [render.yaml](../render.yaml) and
+[web/vercel.json](../web/vercel.json). Two services, no database: the API keeps
+no state (`DATABASES = {}`) and the models travel inside the backend.
+
+| | Backend (Render) | Frontend (Vercel) |
+|---|---|---|
+| What builds | the Python runtime, **not** `backend/Dockerfile` | Vite |
+| Root directory | `backend` | `web` |
+| Build | `pip install -r requirements.txt` | `npm run build` (auto) |
+| Start | `gunicorn backend.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120` | static, no server |
+| Health check | `/api/health/` | n/a |
+| Env vars | `PYTHON_VERSION=3.12`, `SECRET_KEY`, `ALLOWED_HOSTS`, `ADMIN_TOKEN`, `CORS_ALLOWED_ORIGINS`, `XAI_API_KEY` | `VITE_API_URL` = the Render host + `/api` |
+
+**One worker, deliberately.** The API is 185 MB resident with every model
+loaded, and a free Render instance has 512 MB, so two workers would not fit.
+`backend/Procfile` reads `--workers ${WEB_CONCURRENCY:-1}`, so a paid instance
+can raise it without an edit.
+
+**Not the Dockerfile.** That image installs conda and AMRFinderPlus and its
+pinned database, which the free plan cannot build. Without AMRFinderPlus the
+gene model reports itself unavailable and `/predict` is served by the k-mer
+model, exactly as on a developer laptop. `/api/train/` answers 503, because
+`Data/` is not in the repository.
+
+Deploy the backend first: the frontend needs its URL for `VITE_API_URL`, and
+the backend needs the frontend's URL in `CORS_ALLOWED_ORIGINS` afterwards.
+`web/vercel.json` rewrites every path to `index.html`; without it a reload on
+`/assistant` or any other client-side route returns 404.
+
+A free Render service sleeps after 15 minutes idle, so the first request after
+a quiet spell takes about a minute. Open the site before a demonstration, and
+do not push during one: a push redeploys.
+
 ### Deployment (Railway, two services)
 
 | | Backend | Frontend |

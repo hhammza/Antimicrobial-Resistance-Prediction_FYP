@@ -23,12 +23,18 @@ the backend must then list this site in `CORS_ALLOWED_ORIGINS`.
 
 ## Pages
 
-All 11, with the same routes as Flask: `/`, `/forecast` (one isolate, Genome
-ID helper, batch CSV), `/predict` (upload or paste; the gene model's species
-and genes), `/timeline` (simulation and the RL panel), `/models`, `/compare`,
-`/genes` (with `#genome=<id>` links), `/datasets`, `/library`, `/about`,
-`/train`. `/predict/sample` and `/timeline/sample` show the agreed sample
-responses on a development run only.
+Thirteen. Eleven share their route with the Flask site: `/`, `/forecast` (one
+isolate, Genome ID helper, batch CSV), `/predict` (upload or paste; the gene
+model's species and genes), `/timeline` (simulation and the RL panel),
+`/models`, `/compare`, `/genes` (with `#genome=<id>` links), `/datasets`,
+`/library`, `/about`, `/train`.
+
+Two exist here only, because the Flask site was never given them:
+`/explore`, the Resistance Explorer (`/explore/:view`), and `/assistant`, the
+project assistant ([docs/assistant.md](../docs/assistant.md)).
+
+`/predict/sample` and `/timeline/sample` show the agreed sample responses on a
+development run only.
 
 The CSV/PDF downloads come from `POST /api/export/<page>.<fmt>` in Django
 (`backend/api/exports.py`).

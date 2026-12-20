@@ -14,6 +14,7 @@ For the detail behind any part of this page, see the [project documentation](doc
 | Given a genome, will it resist? | **Genome models** | LightGBM on the resistance genes NCBI AMRFinderPlus finds, or on 4-mer frequencies where AMRFinderPlus is not installed |
 | If a patient keeps receiving a drug, how fast could resistance take over, and which drug next? | **Timeline** | A logistic simulation checked against 15 published curves, a PPO agent that picks a drug each week, and a yearly forecast from dated lab results |
 | Where is resistance highest, for which bacteria, drugs and infections? | **Resistance Explorer** | Maps and comparisons of 649,944 laboratory results by country, organism, drug group, infection type and chemistry |
+| How does this project work, and where is that written down? | **Assistant** | Retrieval over this repository's own documents and result tables, with the passages shown under every answer. Not a model: it cannot predict resistance |
 
 In all, **five trained models** (four LightGBM: the forecaster, the gene and k-mer genome models and the timeline ML model; and a PPO agent trained on the simulation) and **one simulation**, which the site labels as not a trained model.
 
@@ -69,8 +70,9 @@ The data and the large genome files are not in the repository; [DATA_LINKS.md](d
 - [The prediction engines](docs/models.md): forecaster, genome models, simulation, timeline ML model, RL agent
 - [Data and training](docs/data-and-training.md): BV-BRC data, cleaning, training, experiments
 - [The web application](docs/frontend.md): every page, including the Resistance Explorer
+- [The project assistant](docs/assistant.md): retrieval over the project's documents, and why it is not a model
 - [The amrpredict library](docs/library.md): the package and its command line
-- [Running and deployment](docs/running-and-deployment.md): launchers, CI, Docker, Railway
+- [Running and deployment](docs/running-and-deployment.md): launchers, CI, Docker, Render, Vercel, Railway
 - [Results](docs/results.md) and [verified issues](docs/known-issues.md)
 - [Glossary and reading order](docs/glossary.md)
 

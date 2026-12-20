@@ -14,7 +14,7 @@ The detailed guides for the AMR Intelligence Platform. The top-level [README](..
 | [The amrpredict library](library.md) | The pip-installable package and its command line |
 | [The project assistant](assistant.md) | The /assistant page and `/api/ask/`: BM25 retrieval over this project's own documents, with Grok writing the answer from what it found. Not a model: it never predicts |
 | [The web application](frontend.md) | Every page, downloads and batch upload, the report pages, the genes page and the Resistance Explorer |
-| [Running and deployment](running-and-deployment.md) | `./start.sh` and `start.bat`, training, CI, Docker and Railway |
+| [Running and deployment](running-and-deployment.md) | `./start.sh` and `start.bat`, training, CI, Docker, and deployment to Render, Vercel or Railway |
 | [Results](results.md) | Every headline number and the run or script it comes from |
 | [Verified issues and fixes](known-issues.md) | Problems found in the code, how each was fixed, and what is still open |
 | [Glossary and reading order](glossary.md) | Terms (AUC, VME, MIC, k-mer and so on) and the order to read the code in |

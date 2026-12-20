@@ -259,9 +259,9 @@ Run in this order. Each row changes **one** thing from the row above unless stat
 
 ## 5. Track B, genome model experiments
 
-### B0. Fix the scaler bug first 🔴
+### B0. Fix the scaler bug first ✅ done 2026-09-25
 
-The current k-mer model never runs at inference ([README.md §11.1](../README.md)); the fix already exists in [amrpredict-lib/src/amrpredict/kmer.py](../amrpredict-lib/src/amrpredict/kmer.py). Port it to [backend/ml_models/resistance_predictor.py:158](../backend/ml_models/resistance_predictor.py#L158) before measuring anything, or every Track B number describes a random heuristic.
+The k-mer model used to never run at inference: the scaler was fitted on the 256 k-mer columns and handed all 321, so it raised, the exception was swallowed and a heuristic answered. [resistance_predictor.py](../backend/ml_models/resistance_predictor.py) now scales the k-mer block alone (`feat[:N_KMERS]`), and since 2026-09-29 `/predict` serves the complete-genome model instead ([known-issues §11.1](known-issues.md), [models §4.2](models.md)). Track B numbers measured after that date describe a real model. The library file this fix was ported from, `amrpredict/kmer.py`, was removed in amrpredict 0.3.0.
 
 | ID | Strategy | What it tests | Effort | Expected |
 |---|---|---|---|---|

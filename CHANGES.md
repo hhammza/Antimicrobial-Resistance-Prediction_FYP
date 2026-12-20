@@ -20,6 +20,34 @@ Baseline is commit **`52ae361`** *(Add amrpredict library and macOS launcher, 20
 
 ---
 
+## Ready to host: the data leaves git, and a pass over the whole project (2026-12-20, Hamza)
+
+Free hosting clones the repository before it builds anything, and the repository was **5.3 GB**: `Data/` alone was 5.2 GB across 7,945 tracked files. Nothing that runs reads it. The served API never opens `Data/`; only `/api/train/` does, and it already answers 503 "Training data not found" when it is absent, which is the right behaviour on a host. The source data lives on the team Google Drive ([DATA_LINKS.md](docs/DATA_LINKS.md)).
+
+`Data/fasta_output` (4.4 GB), `amr_output` (631 MB), `sample_amr_data` (116 MB), `mapped_output` (35 MB) and `BVBRC_genome_amr.csv` (31 MB) are now untracked and ignored. The files stay on disk. **HEAD went from 5,305 MB in 9,175 files to 81 MB in 1,244 files.** Still tracked, because they are small and something uses them: `Data/evolution_curves` (`experiments/evolution/calibrate.py`, and CI runs those tests), `Data/report_figures`, and the `sample_fasta_output` / `sample_mapped_output` folders the k-mer trainer falls back to when the full data is missing.
+
+| File | Change |
+|---|---|
+| `.gitignore` | The five large `Data/` paths, with a note on why each of the remaining ones stays |
+| `render.yaml` | New. Render blueprint for the API: Python runtime, `rootDir: backend`, health check `/api/health/`, secrets marked `sync: false` so none is stored here. Deliberately not `backend/Dockerfile`, whose conda and AMRFinderPlus layers the free plan cannot build |
+| `backend/Procfile` | `--workers ${WEB_CONCURRENCY:-1} --threads 4` instead of two workers. The API is 185 MB resident with every model loaded and a free instance has 512 MB, so two would not fit; a paid instance can raise it without an edit |
+| `web/vercel.json` | New. Rewrites every path to `index.html`. Without it a reload on `/assistant`, or any client-side route, returns 404 |
+| [docs/running-and-deployment.md](docs/running-and-deployment.md) | A Render + Vercel section beside the Railway one: what builds, the env vars on each side, why one worker, and the order (backend first, its URL is the frontend's `VITE_API_URL`) |
+
+**A pass over the whole project at the same time.** Everything that can be run was run: 157 backend tests, 85 Flask, 102 React, 55 library, 12 RL converter, the TypeScript check, the production build, and a syntax check of all 141 tracked Python files. All pass. What it found and what was corrected:
+
+| Found | Correction |
+|---|---|
+| `web/src/pages/timeline/TimelineResult.tsx` and `TrendForecastForm.tsx` sat untracked on disk, left behind by the 2026-11-15 `/timeline` rewrite that deleted them. Nothing imported them, but `tsc` still compiled them: **27 type errors, so `npm run build` failed locally** while CI passed, because CI never had the files | Deleted. Both were byte-identical to the deleted versions apart from line endings, so no work was lost; recoverable with `git show 322c1a6e^:<path>`. Typecheck and build are now clean |
+| Five broken links across the documentation: two to those deleted components, three to `amrpredict/kmer.py`, removed in amrpredict 0.3.0 | Unlinked, each with a note saying when the file went. **0 broken links** in 61 markdown files |
+| [EXPERIMENT_PLAN.md](docs/EXPERIMENT_PLAN.md) still listed "B0. Fix the scaler bug first 🔴" as an open blocker. It was fixed on 2026-09-25: `resistance_predictor.py` scales the k-mer block alone (`feat[:N_KMERS]`), and since 2026-09-29 `/predict` serves the complete-genome model | Marked done with the date and what the fix was. **§1.2, the out-of-fold leak in `backend/train_models.py`, was checked and is still real** (the rates are computed at lines 244-258, the split happens at 267), so that 🔴 stays |
+| [web/README.md](web/README.md) said "All 11, with the same routes as Flask". There are **13**, and two of them have no Flask equivalent | Corrected: eleven shared, plus `/explore` and `/assistant` |
+| The top-level [README.md](README.md) did not mention the assistant at all | A row in the question/engine table and a line in the documentation list |
+
+A secrets scan over all 1,244 tracked files found nothing live: one test token in `backend/tests/django_setup.py`, and a dead Flask key quoted in the deliberately frozen `PROJECT_DOCUMENTATION.md` (`frontend/app.py` reads `SECRET_KEY` from the environment).
+
+---
+
 ## Project assistant: ask the project about itself (2026-12-20, Hamza)
 
 A new page, `/assistant`, and a new endpoint, `POST /api/ask/`, answer questions about this project from the project's own documents. Retrieval-augmented generation in two steps: a BM25 index over about 600 passages of this repository's documentation and results picks the six best passages, then Grok (xAI) writes an answer from those passages and nothing else, and the page shows them underneath so every claim can be checked against a file here.
@@ -203,7 +231,7 @@ The parity tests cover the k-mer genome model only, because the laptops have no 
 | [amrpredict-lib/README.md](amrpredict-lib/README.md), `docs/` (quickstart, API, CLI, known issues), `pyproject.toml`, `CITATION.cff`, `dist/` | Docs for 0.3.0; version 0.3.0; wheel and source built, `twine check` passed, ready for the PyPI upload |
 | [experiments/sync_library.py](experiments/sync_library.py) | Copies the genome, timeline ML and RL models into the package after a promotion (`--check` reports differences) |
 | [backend/api/views.py](backend/api/views.py), [urls.py](backend/api/urls.py), [test_timeline_ml.py](backend/tests/test_timeline_ml.py) | `POST /api/timeline/forecast/`: the timeline ML model from `genus` + `antibiotic` (+ `years_ahead` 1 to 10), no genome; 400 on bad input, 404 without history; 4 tests (format §8) |
-| [web/src/pages/Timeline.tsx](web/src/pages/Timeline.tsx), [TrendForecastForm.tsx](web/src/pages/timeline/TrendForecastForm.tsx), [static.tsx](web/src/pages/timeline/static.tsx), [Timeline.test.tsx](web/src/pages/Timeline.test.tsx) | `/timeline` opens on a new **ML trend forecast** mode: antibiotic, organism and years ahead, no genome, the forecast card; the **What-if simulation** (with the RL panel) is the second tab. 2 new tests, the simulation tests switch tab |
+| [web/src/pages/Timeline.tsx](web/src/pages/Timeline.tsx), `TrendForecastForm.tsx` *(removed by the 2026-11-15 rewrite above)*, [static.tsx](web/src/pages/timeline/static.tsx), [Timeline.test.tsx](web/src/pages/Timeline.test.tsx) | `/timeline` opens on a new **ML trend forecast** mode: antibiotic, organism and years ahead, no genome, the forecast card; the **What-if simulation** (with the RL panel) is the second tab. 2 new tests, the simulation tests switch tab |
 | [web/src/pages/Library.tsx](web/src/pages/Library.tsx) | `/library` describes 0.3.0: `pip install amrpredict`, the five trained models, the thresholds, no scikit-learn |
 | [scripts/e2e_check.py](scripts/e2e_check.py), [docs/library.md](docs/library.md), overview, architecture, formats §8, Deviations chapter | The trend-forecast step; the simulation steps open their tab; docs for 0.3.0 and the endpoint |
 
@@ -251,7 +279,7 @@ The README had grown to 780 lines. It is now a one-page overview, and its sectio
 
 | File | Change |
 |---|---|
-| [web/src/pages/timeline/MlForecastCard.tsx](web/src/pages/timeline/MlForecastCard.tsx), [TimelineResult.tsx](web/src/pages/timeline/TimelineResult.tsx) | Hamza's `ml_forecast` (format §8) on `/timeline`: the organism's observed yearly resistance, the forecast dashed with its 80% band, the model's label, and its held-out error against the baselines. The simulation follows, headed "What-if simulation" and labelled "Simulation, not a trained model". Without a forecast, one line says why |
+| [web/src/pages/timeline/MlForecastCard.tsx](web/src/pages/timeline/MlForecastCard.tsx), `TimelineResult.tsx` *(removed by the 2026-11-15 rewrite above)* | Hamza's `ml_forecast` (format §8) on `/timeline`: the organism's observed yearly resistance, the forecast dashed with its 80% band, the model's label, and its held-out error against the baselines. The simulation follows, headed "What-if simulation" and labelled "Simulation, not a trained model". Without a forecast, one line says why |
 | [web/src/pages/timeline/TimelineForm.tsx](web/src/pages/timeline/TimelineForm.tsx), [backend/api/views.py](backend/api/views.py) | An organism list for the forecast: only the genera with yearly lab history for the chosen drug, from the new `timeline` key of `/api/vocabulary/`; left empty, the genome's genus is used |
 | [web/src/pages/timeline/RlPanel.tsx](web/src/pages/timeline/RlPanel.tsx), [frontend/static/js/timeline.js](frontend/static/js/timeline.js), [frontend/templates/_rl_panel.html](frontend/templates/_rl_panel.html) | The RL panel on Ali's live block: a week fails on the drug's resistance at its start (format §4, answer 4), so the red week chips match `failure_week`; they had been one week early (six in one 52-week case) |
 | [scripts/e2e_check.py](scripts/e2e_check.py) | React: a step for the forecast (Salmonella + ciprofloxacin), 24 steps |
@@ -495,7 +523,7 @@ A read-through of the backend, frontend, library and experiment harness. Every t
 | [experiments/lib/__init__.py](experiments/lib/__init__.py) (new), `report.py`, `predict.py`, `calibration_plot.py` | On Windows, output redirected to a file is cp1252, so the first `→` printed killed the script (`run.py ... > log`, `export_report.py`) | stdout/stderr switched to UTF-8 wherever `lib` is imported |
 | [genome_predictor.py](backend/ml_models/genome_predictor.py) | An antibiotic the genome model never saw was put into a `Categorical` outside its categories: deprecated in pandas, an error in the next major version | Unknown values go in as missing (what LightGBM already did); stale "not wired into the API" docstring corrected |
 | `lgbm_predictor.py`, `resistance_predictor.py`, library `lgbm.py`, `kmer.py` | The heuristic fallbacks (used when a model fails to load) added random noise, so the same input gave different answers | Noise removed |
-| [amrpredict/kmer.py](amrpredict-lib/src/amrpredict/kmer.py), [timeline.py](amrpredict-lib/src/amrpredict/timeline.py) | The library matched names by lower-casing only (timeline: rifampin alias only), unlike the backend | Both use the library's `amr_constants`; the timeline echoes the canonical name like the backend. Library test added |
+| `amrpredict/kmer.py` *(removed in 0.3.0)*, [timeline.py](amrpredict-lib/src/amrpredict/timeline.py) | The library matched names by lower-casing only (timeline: rifampin alias only), unlike the backend | Both use the library's `amr_constants`; the timeline echoes the canonical name like the backend. Library test added |
 | [test_library_parity.py](backend/tests/test_library_parity.py) (new) | Nothing checked that the library's copy of the forecaster loader still matched the backend's | Same probability, call, threshold and evidence on 5 inputs whenever both hold the same run |
 
 Sent as Handovers, not changed (other owners' files): `backend/api/views.py` returns 500 with the raw Python message on malformed JSON, a non-numeric `threshold` or `n_weeks`, or `antibiotic: null`, and `frontend/app.py:265` on a non-numeric threshold (Suleman); stale July pipeline text in `about.html` and `index.html` (Suleman); per-process rate-limit cache (Suleman, optional); `experiments/v7_runs.py` uses `pgrep`/`ps`, which Windows lacks, and `mutation_timeline.py` would report `trained` if a `.pkl` appeared (Ali).
@@ -1043,7 +1071,7 @@ Full table in [RESULTS.md](experiments/RESULTS.md), interpretation in [HANDBOOK 
 
 A walkthrough of the whole system, verified against the code instead of summarised from the existing documentation. Three findings it recorded:
 
-1. **The k-mer model never runs in the web app.** [train_models.py](backend/train_models.py) fits the scaler on 256 k-mer columns; [resistance_predictor.py:158](backend/ml_models/resistance_predictor.py#L158) passes all 321. The exception is swallowed and a random heuristic answers instead, while the response still reports `'RandomForest K-mer (trained)'`. Reproduced live. The one-line fix already exists at [amrpredict-lib/src/amrpredict/kmer.py:166](amrpredict-lib/src/amrpredict/kmer.py#L166). **Still unfixed in the backend.** Detail in [§11.1](docs/known-issues.md).
+1. **The k-mer model never runs in the web app.** [train_models.py](backend/train_models.py) fits the scaler on 256 k-mer columns; [resistance_predictor.py:158](backend/ml_models/resistance_predictor.py#L158) passes all 321. The exception is swallowed and a random heuristic answers instead, while the response still reports `'RandomForest K-mer (trained)'`. Reproduced live. The one-line fix already exists at `amrpredict-lib/src/amrpredict/kmer.py:166` *(that file was removed in 0.3.0; the backend was fixed on 2026-09-25)*. **Still unfixed in the backend.** Detail in [§11.1](docs/known-issues.md).
 2. **Two AUC lineages.** The notebook model scores 0.8881 on one BV-BRC CSV; the shipped artifact's 0.9255 came from a [train_models.py](backend/train_models.py) run over the per-species exports. Not interchangeable. Detail in [§10](docs/results.md#10-the-numbers-and-where-each-one-comes-from).
 3. `forecasting_formulation.ipynb` is a 0-byte file, the UI dropdown offered 48 antibiotics while the k-mer model knows 62, and `db.sqlite3` is vestigial. Detail in [§11.5](docs/known-issues.md#115-smaller-things).
 
