@@ -10,7 +10,7 @@ const STATUS = {
   passages: 659,
   documents: 41,
   built_at: '2026-12-20',
-  model: 'llama-3.3-70b-versatile',
+  model: 'openai/gpt-oss-120b',
   answers_written_by_grok: true,
 };
 
@@ -23,8 +23,8 @@ const ANSWER = {
     score: 0.82,
     excerpt: 'D3_forecaster_deploy_v7, threshold 0.15.',
   }],
-  written_by: 'llama-3.3-70b-versatile from 1 passage',
-  model: 'llama-3.3-70b-versatile',
+  written_by: 'openai/gpt-oss-120b from 1 passage',
+  model: 'openai/gpt-oss-120b',
   question: 'Which model is served?',
 };
 

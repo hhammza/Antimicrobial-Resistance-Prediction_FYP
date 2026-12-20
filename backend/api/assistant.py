@@ -217,6 +217,33 @@ def base_url():
     return os.environ.get('XAI_BASE_URL', 'https://api.x.ai/v1').rstrip('/')
 
 
+def provider():
+    """The name to show the reader. The variables keep the XAI_ prefix for
+    compatibility, but the endpoint may be any OpenAI-compatible one, and an
+    error that says 'Grok' when the server is calling Groq wastes the reader's
+    time (docs/assistant.md 8)."""
+    host = base_url().split('//')[-1].split('/')[0].lower()
+    if 'groq.com' in host:
+        return 'Groq'
+    if 'x.ai' in host:
+        return 'Grok (xAI)'
+    return host or 'The API'
+
+
+def _api_message(response):
+    """What the provider said went wrong, if it said anything readable.
+
+    Only the message: a provider's error body never carries the key, but this
+    keeps it to the one field that explains the failure."""
+    try:
+        error = response.json().get('error')
+    except ValueError:
+        return ''
+    if isinstance(error, dict):
+        error = error.get('message')
+    return f'The API said: {error}' if isinstance(error, str) and error else ''
+
+
 def clean_question(raw):
     """The question as asked, with control characters and runs of whitespace
     removed. Returns '' when there is nothing to answer."""
@@ -312,24 +339,39 @@ def _call_grok(question, passages, timeout=45):
                           headers={'Authorization': f'Bearer {api_key()}',
                                    'Content-Type': 'application/json'})
     except requests.Timeout:
-        raise AssistantError(f'Grok did not answer within {timeout} seconds. Try again.', 504)
+        raise AssistantError(f'{provider()} did not answer within {timeout} seconds. '
+                             'Try again.', 504)
     except requests.RequestException:
-        raise AssistantError('Could not reach the Grok API. Check the server\'s internet '
-                             'connection.', 502)
+        raise AssistantError(f'Could not reach the {provider()} API. Check the server\'s '
+                             'internet connection.', 502)
     if r.status_code == 401:
-        raise AssistantError('Grok refused the API key (401). Check XAI_API_KEY on the server.', 502)
+        raise AssistantError(f'{provider()} refused the API key (401). Check XAI_API_KEY '
+                             'on the server.', 502)
+    if r.status_code == 404:
+        # Every OpenAI-compatible provider answers 404 when the model id is not
+        # one it serves, which is what happens when a model is retired: the key
+        # is fine, the name is not. Say so, because "HTTP 404" sends the reader
+        # looking for a broken URL.
+        raise AssistantError(
+            f'{provider()} does not serve the model `{model_name()}` (404). '
+            'It has probably been retired. Set XAI_MODEL to one the key can use: '
+            'python scripts/check_assistant_key.py lists them. '
+            f'{_api_message(r)}'.strip(), 502)
     if r.status_code in (402, 429):
-        raise AssistantError('The Grok account is out of quota or rate limited '
+        raise AssistantError(f'The {provider()} account is out of quota or rate limited '
                              f'(HTTP {r.status_code}). The passages below are still the '
                              'documentation this question matched.', 503)
     if r.status_code >= 400:
-        raise AssistantError(f'Grok returned HTTP {r.status_code}.', 502)
+        raise AssistantError(f'{provider()} returned HTTP {r.status_code}. '
+                             f'{_api_message(r)}'.strip(), 502)
     try:
         text = r.json()['choices'][0]['message']['content'].strip()
     except (ValueError, KeyError, IndexError):
-        raise AssistantError('Grok returned an answer this server could not read.', 502)
+        raise AssistantError(f'{provider()} returned an answer this server could not read.',
+                             502)
     if not text:
-        raise AssistantError('Grok returned an empty answer. Try rephrasing the question.', 502)
+        raise AssistantError(f'{provider()} returned an empty answer. Try rephrasing the '
+                             'question.', 502)
     return text
 
 
@@ -361,4 +403,4 @@ def ask(question, top_k=TOP_K):
                 'sources': [], 'written_by': 'retrieval only (no matching passage)',
                 'model': None}
     return {'answer': _call_grok(question, passages), 'sources': sources,
-            'written_by': 'Grok (xAI), from the passages above', 'model': model_name()}
+            'written_by': f'{provider()}, from the passages above', 'model': model_name()}

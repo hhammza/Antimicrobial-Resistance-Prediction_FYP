@@ -365,7 +365,7 @@ you have:
 | Key prefix | Provider | `XAI_BASE_URL` | `XAI_MODEL` |
 |---|---|---|---|
 | `xai-...` | xAI Grok (console.x.ai) | *(default)* | *(default)* `grok-4.3` |
-| `gsk_...` | Groq (console.groq.com) | `https://api.groq.com/openai/v1` | e.g. `llama-3.3-70b-versatile` |
+| `gsk_...` | Groq (console.groq.com) | `https://api.groq.com/openai/v1` | e.g. `openai/gpt-oss-120b` |
 
 The variable names keep the `XAI_` prefix whichever provider is used, because
 renaming them would break every deployment that already sets them.
@@ -383,6 +383,16 @@ python scripts/check_assistant_key.py --ipv4     # if the handshake times out
 `--ipv4` exists because `api.groq.com` resolves to IPv6 first and some home
 connections route it nowhere, which surfaces as a TLS handshake that times out
 after 30 s while `curl` (which picks IPv4) connects instantly.
+
+**Never hard-code a model id from a tutorial.** Groq retires models on a
+schedule (<https://console.groq.com/docs/deprecations>): it shut down
+`llama-3.3-70b-versatile` and `llama-3.1-8b-instant` on 2026-08-16, and
+`qwen/qwen3-32b` and `meta-llama/llama-4-scout-17b-16e-instruct` a month
+earlier. A retired id gives **HTTP 404 on every question while the key itself
+is perfectly good**, which is what happened here on 2026-12-20. The endpoint
+now says so in as many words and names the checker, instead of reporting a bare
+404 that sends the reader looking for a broken URL. Run the checker and take an
+id from the list it prints.
 
 `RATE_LIMITS['ask'] = '10/m'` in settings caps requests per IP.
 

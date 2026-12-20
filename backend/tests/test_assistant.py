@@ -175,6 +175,56 @@ class WithAKey(SimpleTestCase):
         self.assertIn('out of quota', body['error'])
         self.assertTrue(body['sources'])
 
+    def test_a_retired_model_is_reported_as_such_not_as_a_bare_404(self):
+        """Groq answers 404 when the model id is one it no longer serves, which
+        is how a retirement looks from here: the key is good, the name is not.
+        It happened on 2026-12-20 with llama-3.3-70b-versatile, retired on
+        2026-08-16, and "HTTP 404" sent the reader looking for a broken URL."""
+        class Response:
+            status_code = 404
+
+            @staticmethod
+            def json():
+                return {'error': {'message': 'The model `dead-model` does not exist'}}
+
+        assistant._call_grok = self.real_call          # the real error handling
+        saved = (os.environ.get('XAI_MODEL'), os.environ.get('XAI_BASE_URL'))
+        os.environ['XAI_MODEL'] = 'dead-model'
+        os.environ['XAI_BASE_URL'] = 'https://api.groq.com/openai/v1'
+        real_post = assistant.requests.post
+        assistant.requests.post = lambda *a, **k: Response()
+        try:
+            with self.assertRaises(assistant.AssistantError) as caught:
+                assistant._call_grok('q', [{'n': 1, 'source': 's', 'title': 't',
+                                            'text': 'x'}])
+            message = str(caught.exception)
+            self.assertIn('Groq', message)             # not "Grok": the right provider
+            self.assertIn('dead-model', message)
+            self.assertIn('retired', message)
+            self.assertIn('check_assistant_key.py', message)
+            self.assertIn('does not exist', message)   # what the API itself said
+            self.assertNotIn('test-key-not-a-real-one', message)
+        finally:
+            assistant.requests.post = real_post
+            for name, value in zip(('XAI_MODEL', 'XAI_BASE_URL'), saved):
+                if value is None:
+                    os.environ.pop(name, None)
+                else:
+                    os.environ[name] = value
+
+    def test_the_provider_is_named_from_the_base_url(self):
+        saved = os.environ.get('XAI_BASE_URL')
+        try:
+            os.environ['XAI_BASE_URL'] = 'https://api.groq.com/openai/v1'
+            self.assertEqual(assistant.provider(), 'Groq')
+            os.environ['XAI_BASE_URL'] = 'https://api.x.ai/v1'
+            self.assertEqual(assistant.provider(), 'Grok (xAI)')
+        finally:
+            if saved is None:
+                os.environ.pop('XAI_BASE_URL', None)
+            else:
+                os.environ['XAI_BASE_URL'] = saved
+
     def test_the_prompt_forbids_anything_outside_the_passages(self):
         ask('how was the data cleaned?')
         self.assertIn('CONTEXT', assistant._context_block(self.seen['passages']) and 'CONTEXT')

@@ -37,5 +37,5 @@ services:
         sync: false
       - key: XAI_BASE_URL          # Groq only: https://api.groq.com/openai/v1
         sync: false
-      - key: XAI_MODEL             # Groq only: e.g. llama-3.3-70b-versatile
+      - key: XAI_MODEL             # Groq only: e.g. openai/gpt-oss-120b
         sync: false
