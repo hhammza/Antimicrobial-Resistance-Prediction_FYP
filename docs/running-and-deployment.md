@@ -64,7 +64,7 @@ docker build -f backend/Dockerfile -t amr-backend .      # from the project root
 docker run -p 8000:8000 -e SECRET_KEY=... -e ALLOWED_HOSTS=localhost -e ADMIN_TOKEN=... amr-backend
 ```
 
-The image holds `backend/` only (about 21 MB of code and models, plus AMRFinderPlus from bioconda for the gene model); the root `.dockerignore` keeps `Data/`, `experiments/` and the other folders out. It runs gunicorn on `$PORT` (8000 by default). Training is not available inside it (no `Data/`), so `/api/train/` answers 503 there.
+The image holds `backend/` only (about 21 MB of code and models, plus AMRFinderPlus from bioconda for the gene model); the root `.dockerignore` keeps `Data/`, `experiments/` and the other folders out. It runs gunicorn on `$PORT` (8000 by default). Retraining is not possible inside it and is not exposed on the web at all (removed 2026-12-20): run `python backend/train_models.py` on a machine that has `Data/`.
 
 AMRFinderPlus's database is pinned to **2026-08-07.1**, the version the gene model was trained with, instead of the newest one `amrfinder -u` would fetch: `backend/docker/fetch_amrfinder_db.py` downloads exactly that version from NCBI (43 files, about 130 MB) and the build stops if a file is missing or the version differs; `AMRFINDER_DATABASE` points at it. To move to a newer database, change `AMRFINDER_DB_VERSION` in the Dockerfile together with a gene model retrained on it. With AMRFinderPlus in the image, `/predict` serves the gene model; check `/api/health/` → `models.kmer_resistance.searches_genes` is `true`.
 
@@ -91,8 +91,8 @@ can raise it without an edit.
 **Not the Dockerfile.** That image installs conda and AMRFinderPlus and its
 pinned database, which the free plan cannot build. Without AMRFinderPlus the
 gene model reports itself unavailable and `/predict` is served by the k-mer
-model, exactly as on a developer laptop. `/api/train/` answers 503, because
-`Data/` is not in the repository.
+model, exactly as on a developer laptop. There is nothing to retrain with
+either: `Data/` is not in the repository, and retraining is command-line only.
 
 Deploy the backend first: the frontend needs its URL for `VITE_API_URL`, and
 the backend needs the frontend's URL in `CORS_ALLOWED_ORIGINS` afterwards.

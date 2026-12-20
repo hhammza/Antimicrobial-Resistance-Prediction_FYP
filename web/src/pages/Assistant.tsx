@@ -1,5 +1,6 @@
-/* Project assistant: ask a question about this project and read the answer
-   next to the documents it came from (backend/api/assistant.py, /api/ask/).
+/* Project assistant, full page: the same conversation as the floating widget
+   (components/AssistantWidget.tsx), with room to read the passages an answer
+   came from. Both use lib/assistant.ts, so they can never answer differently.
 
    It is deliberately not presented as one of the models: it answers questions
    ABOUT the project from the project's own documents, and never predicts
@@ -9,127 +10,19 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import BioIcon from '../components/BioIcon';
 import HeaderScene from '../components/HeaderScene';
-import { apiGet, apiPost, errorText, ApiError } from '../lib/api';
+import { TurnCard } from '../components/AssistantTurns';
+import { SUGGESTIONS, useAssistant } from '../lib/assistant';
 import { useTitle } from '../lib/pageEffects';
-
-interface Source {
-  n: number;
-  source: string;
-  title: string;
-  score: number;
-  excerpt: string;
-}
-
-interface Answer {
-  answer: string;
-  sources: Source[];
-  written_by: string;
-  model: string | null;
-  question: string;
-}
-
-interface Status {
-  ready: boolean;
-  passages?: number;
-  documents?: number;
-  built_at?: string;
-  model?: string;
-  answers_written_by_grok?: boolean;
-  error?: string;
-}
-
-interface Turn {
-  question: string;
-  answer?: Answer;
-  error?: string;
-  sources?: Source[];
-}
-
-/* Grok writes a few hundred words over a slow free-tier connection; the
-   backend's own timeout for the call is 45 s, so the page waits a little
-   longer before giving up on it. */
-const ASK_TIMEOUT_S = 60;
-
-const SUGGESTIONS = [
-  'Which model is served in the backend, and why that one?',
-  'How was the BV-BRC data cleaned?',
-  'What does the timeline page show?',
-  'How were the models evaluated?',
-  'What is in the Python library?',
-];
-
-function SourceList({ sources }: { sources: Source[] }) {
-  const [open, setOpen] = useState(false);
-  if (!sources.length) return null;
-  return (
-    <div className="mt-3">
-      <button className="btn btn-sm btn-outline-secondary" onClick={() => setOpen(!open)}
-              aria-expanded={open}>
-        <i className={'bi me-1 ' + (open ? 'bi-chevron-down' : 'bi-chevron-right')}></i>
-        {sources.length} source{sources.length > 1 ? 's' : ''} from the project's documents
-      </button>
-      {open && (
-        <ol className="list-group list-group-numbered mt-2">
-          {sources.map(s => (
-            <li key={s.n} className="list-group-item">
-              <div className="d-flex justify-content-between align-items-start gap-2">
-                <div>
-                  <div className="fw-semibold">{s.title}</div>
-                  <code className="small">{s.source}</code>
-                </div>
-                <span className="badge bg-secondary" title="how well this passage matched">
-                  {Math.round(s.score * 100)}%
-                </span>
-              </div>
-              <p className="small text-body-secondary mt-2 mb-0" style={{ whiteSpace: 'pre-wrap' }}>
-                {s.excerpt}
-              </p>
-            </li>
-          ))}
-        </ol>
-      )}
-    </div>
-  );
-}
 
 export default function Assistant() {
   useTitle('Project Assistant');
-  const [status, setStatus] = useState<Status | null>(null);
   const [question, setQuestion] = useState('');
-  const [turns, setTurns] = useState<Turn[]>([]);
-  const [busy, setBusy] = useState(false);
+  const { status, turns, busy, send } = useAssistant();
   const bottom = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    apiGet<Status>('ask/').then(setStatus).catch(() => setStatus({ ready: false }));
-  }, []);
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [turns, busy]);
-
-  async function send(text: string) {
-    const asked = text.trim();
-    if (!asked || busy) return;
-    setQuestion('');
-    setBusy(true);
-    setTurns(t => [...t, { question: asked }]);
-    try {
-      const answer = await apiPost<Answer>('ask/', { question: asked },
-                                           { timeoutS: ASK_TIMEOUT_S });
-      setTurns(t => t.map((turn, i) => (i === t.length - 1 ? { ...turn, answer } : turn)));
-    } catch (e) {
-      /* The backend sends the retrieved passages even when Grok fails, so the
-         page can still show what the question matched. */
-      const body = e instanceof ApiError ? (e.body as { sources?: Source[] } | undefined) : undefined;
-      const sources = body?.sources;
-      const message = errorText(e);
-      setTurns(t => t.map((turn, i) => (i === t.length - 1
-        ? { ...turn, error: message, sources } : turn)));
-    } finally {
-      setBusy(false);
-    }
-  }
 
   return (
     <>
@@ -168,6 +61,11 @@ export default function Assistant() {
         </div>
       </div>
 
+      <p className="small text-body-secondary">
+        <i className="bi bi-chat-dots me-1"></i>
+        The same assistant is on every page, as a button in the bottom-right corner.
+      </p>
+
       {status && !status.ready && (
         <div className="alert alert-warning" role="alert">
           The assistant has no documents to answer from.{' '}
@@ -190,8 +88,8 @@ export default function Assistant() {
           <div className="small text-body-secondary mb-2">Try one of these:</div>
           <div className="d-flex flex-wrap gap-2">
             {SUGGESTIONS.map(s => (
-              <button key={s} className="btn btn-sm btn-outline-primary" onClick={() => send(s)}
-                      disabled={busy}>
+              <button key={s} className="btn btn-sm btn-outline-primary text-start"
+                      onClick={() => send(s)} disabled={busy}>
                 {s}
               </button>
             ))}
@@ -199,40 +97,9 @@ export default function Assistant() {
         </div>
       )}
 
-      {turns.map((turn, i) => (
-        <div key={i} className="card mb-3">
-          <div className="card-header d-flex align-items-center gap-2">
-            <i className="bi bi-person-circle"></i>
-            <span className="fw-semibold">{turn.question}</span>
-          </div>
-          <div className="card-body">
-            {turn.answer && (
-              <>
-                <p className="mb-0" style={{ whiteSpace: 'pre-wrap' }}>{turn.answer.answer}</p>
-                <SourceList sources={turn.answer.sources} />
-                <p className="small text-body-secondary mt-3 mb-0">
-                  <i className="bi bi-robot me-1"></i>{turn.answer.written_by}
-                </p>
-              </>
-            )}
-            {turn.error && (
-              <>
-                <div className="alert alert-danger mb-0" role="alert">{turn.error}</div>
-                {turn.sources && <SourceList sources={turn.sources} />}
-              </>
-            )}
-            {!turn.answer && !turn.error && (
-              <div className="d-flex align-items-center gap-2 text-body-secondary">
-                <span className="spinner-border spinner-border-sm" role="status"
-                      aria-hidden="true"></span>
-                Searching the documents and writing an answer...
-              </div>
-            )}
-          </div>
-        </div>
-      ))}
+      {turns.map((turn, i) => <TurnCard key={i} turn={turn} />)}
 
-      <form className="mt-3" onSubmit={e => { e.preventDefault(); send(question); }}>
+      <form className="mt-3" onSubmit={e => { e.preventDefault(); send(question); setQuestion(''); }}>
         <div className="input-group">
           <input className="form-control" value={question} maxLength={1000}
                  placeholder="Ask about the models, the data, the evaluation, the API..."

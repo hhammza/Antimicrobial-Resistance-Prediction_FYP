@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router';
+import AssistantWidget from './AssistantWidget';
 import Navbar from './Navbar';
 import Footer from './Footer';
 import { useHealth } from '../lib/health';
@@ -21,6 +22,7 @@ export default function Layout() {
         <Outlet />
       </main>
       <Footer />
+      <AssistantWidget />
     </>
   );
 }

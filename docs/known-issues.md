@@ -42,7 +42,7 @@ It was ported to `backend/ml_models/resistance_predictor.py` on 2026-09-25, and 
 
 The trainer looked for `amr_output/`, `mapped_output/` and `fasta_output/` directly inside the project root, but the data lives in `Data/`. So `POST /api/train/` started its thread, printed `[Data] amr_output not found`, and returned `False`, while the UI had already reported "Training started".
 
-Now `resolve_data_dir()` in `train_models.py` accepts the project root or the data folder and finds `Data/` (or `data/`) itself, so both the command line and `/api/train/` work. `/api/train/` returns HTTP 503 with a message when no data is found, instead of starting a thread. The trainer also reads every file by default instead of the first 500 (LightGBM) and 200 (K-mer) of an unsorted listing, which is how the shipped LightGBM missed *Klebsiella*. The committed models in `trained_models/` still date from 10 July; [§10](results.md) shows which files they were trained on.
+Now `resolve_data_dir()` in `train_models.py` accepts the project root or the data folder and finds `Data/` (or `data/`) itself. (The web endpoint described above was removed on 2026-12-20; retraining is command-line only, and `Data/` is no longer in git either, so a fresh clone must download it first.) The trainer also reads every file by default instead of the first 500 (LightGBM) and 200 (K-mer) of an unsorted listing, which is how the shipped LightGBM missed *Klebsiella*. The committed models in `trained_models/` still date from 10 July; [§10](results.md) shows which files they were trained on.
 
 ### 11.3 Timeline population shares exceeded 100% (fixed in the backend 2026-09-26)
 

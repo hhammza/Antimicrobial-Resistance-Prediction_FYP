@@ -361,13 +361,15 @@ export default function About() {
           {/* FYP Details */}
           <div className="info-card mb-4">
             <h6 className="card-section-title"><i className="bi bi-mortarboard text-accent me-2"></i>Project Details</h6>
-            <table className="table table-custom table-sm"><tbody>
-              <tr><td className="text-muted">Project title</td><td className="fw-500 text-white">Forecasting Antibiotic Resistance with Machine Learning</td></tr>
-              <tr><td className="text-muted">Institution</td><td className="fw-500">COMSATS University Islamabad, Lahore Campus</td></tr>
-              <tr><td className="text-muted">Type</td><td className="fw-500">Final Year Project (FYP)</td></tr>
-              <tr><td className="text-muted">Domain</td><td className="fw-500">BioInformatics &amp; ML</td></tr>
-              <tr><td className="text-muted">Year</td><td className="fw-500">2026 – 2027</td></tr>
-            </tbody></table>
+            <div className="table-responsive">
+              <table className="table table-custom table-sm"><tbody>
+                <tr><td className="text-muted">Project title</td><td className="fw-500 text-white">Forecasting Antibiotic Resistance with Machine Learning</td></tr>
+                <tr><td className="text-muted">Institution</td><td className="fw-500">COMSATS University Islamabad, Lahore Campus</td></tr>
+                <tr><td className="text-muted">Type</td><td className="fw-500">Final Year Project (FYP)</td></tr>
+                <tr><td className="text-muted">Domain</td><td className="fw-500">BioInformatics &amp; ML</td></tr>
+                <tr><td className="text-muted">Year</td><td className="fw-500">2026 – 2027</td></tr>
+              </tbody></table>
+            </div>
           </div>
 
           {/* Project Members */}
@@ -471,32 +473,34 @@ export default function About() {
           {/* Performance Summary */}
           <div className="info-card mb-4">
             <h6 className="card-section-title"><BioIcon icon="bi-graph-up" className="text-accent me-2" />Model Performance</h6>
-            <table className="table table-custom table-sm"><tbody>
-              <tr>
-                <td className="text-muted">LightGBM AUC-ROC</td>
-                <td><span className="about-perf-val">{m.lgbm.auc_ci}</span></td>
-              </tr>
-              <tr>
-                <td className="text-muted">K-mer genome model AUC-ROC</td>
-                <td><span className="about-perf-val">{m.kmer.auc_ci}</span></td>
-              </tr>
-              <tr>
-                <td className="text-muted">LightGBM threshold</td>
-                <td className="fw-500">{m.lgbm.threshold || 'not measured'} (very major error {m.lgbm.very_major_error}, recall {m.lgbm.recall})</td>
-              </tr>
-              <tr>
-                <td className="text-muted">K-mer threshold</td>
-                <td className="fw-500">{m.kmer.threshold || 'not measured'} (training default)</td>
-              </tr>
-              <tr>
-                <td className="text-muted">LightGBM train size</td>
-                <td className="fw-500">{m.lgbm.train_rows} rows</td>
-              </tr>
-              <tr>
-                <td className="text-muted">K-mer train size</td>
-                <td className="fw-500">{m.kmer.train_rows} pairs</td>
-              </tr>
-            </tbody></table>
+            <div className="table-responsive">
+              <table className="table table-custom table-sm"><tbody>
+                <tr>
+                  <td className="text-muted">LightGBM AUC-ROC</td>
+                  <td><span className="about-perf-val">{m.lgbm.auc_ci}</span></td>
+                </tr>
+                <tr>
+                  <td className="text-muted">K-mer genome model AUC-ROC</td>
+                  <td><span className="about-perf-val">{m.kmer.auc_ci}</span></td>
+                </tr>
+                <tr>
+                  <td className="text-muted">LightGBM threshold</td>
+                  <td className="fw-500">{m.lgbm.threshold || 'not measured'} (very major error {m.lgbm.very_major_error}, recall {m.lgbm.recall})</td>
+                </tr>
+                <tr>
+                  <td className="text-muted">K-mer threshold</td>
+                  <td className="fw-500">{m.kmer.threshold || 'not measured'} (training default)</td>
+                </tr>
+                <tr>
+                  <td className="text-muted">LightGBM train size</td>
+                  <td className="fw-500">{m.lgbm.train_rows} rows</td>
+                </tr>
+                <tr>
+                  <td className="text-muted">K-mer train size</td>
+                  <td className="fw-500">{m.kmer.train_rows} pairs</td>
+                </tr>
+              </tbody></table>
+            </div>
             <p className="small text-muted mb-0">{' '}
               An earlier version of this site reported AUC 0.93 (0.9255). That figure was inflated:
               it came from a model trained on 1.6% of the data and tested on genomes it had already seen,

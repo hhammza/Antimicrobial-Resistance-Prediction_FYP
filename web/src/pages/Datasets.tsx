@@ -203,18 +203,20 @@ export default function Datasets() {
           <div className="col-lg-4">
             <div className="info-card mb-4">
               <h6 className="card-section-title"><BioIcon icon="bi-bar-chart" className="text-accent me-2" />Dataset Statistics</h6>
-              <table className="table table-custom table-sm">
-                <thead><tr><th></th><th>Count</th></tr></thead><tbody>
-                <tr><td className="text-muted">Raw records</td><td className="fw-600 text-white">17,585,506</td></tr>
-                <tr><td className="text-muted">Rows after cleaning</td><td className="fw-600 text-white">7,847,110</td></tr>
-                <tr><td className="text-muted">Genomes</td><td className="fw-600 text-white">439,542</td></tr>
-                <tr><td className="text-muted">Lab-tested genomes</td><td className="fw-600 text-white">87,325</td></tr>
-                <tr><td className="text-muted">Laboratory-measured rows</td><td className="fw-600 text-white">649,944 (8%)</td></tr>
-                <tr><td className="text-muted">Antibiotics</td><td className="fw-600 text-white">126</td></tr>
-                <tr><td className="text-muted">Species</td><td className="fw-600 text-white">247</td></tr>
-                <tr><td className="text-muted">Resistant share</td><td className="fw-600 text-white">28.0%</td></tr>
-                <tr><td className="text-muted">Resistant share, lab rows</td><td className="fw-600 text-white">33.7%</td></tr>
-              </tbody></table>
+              <div className="table-responsive">
+                <table className="table table-custom table-sm">
+                  <thead><tr><th></th><th>Count</th></tr></thead><tbody>
+                  <tr><td className="text-muted">Raw records</td><td className="fw-600 text-white">17,585,506</td></tr>
+                  <tr><td className="text-muted">Rows after cleaning</td><td className="fw-600 text-white">7,847,110</td></tr>
+                  <tr><td className="text-muted">Genomes</td><td className="fw-600 text-white">439,542</td></tr>
+                  <tr><td className="text-muted">Lab-tested genomes</td><td className="fw-600 text-white">87,325</td></tr>
+                  <tr><td className="text-muted">Laboratory-measured rows</td><td className="fw-600 text-white">649,944 (8%)</td></tr>
+                  <tr><td className="text-muted">Antibiotics</td><td className="fw-600 text-white">126</td></tr>
+                  <tr><td className="text-muted">Species</td><td className="fw-600 text-white">247</td></tr>
+                  <tr><td className="text-muted">Resistant share</td><td className="fw-600 text-white">28.0%</td></tr>
+                  <tr><td className="text-muted">Resistant share, lab rows</td><td className="fw-600 text-white">33.7%</td></tr>
+                </tbody></table>
+              </div>
             </div>
 
             <div className="info-card mb-4">
@@ -353,17 +355,19 @@ export default function Datasets() {
           <div className="col-lg-4">
             <div className="info-card mb-4">
               <h6 className="card-section-title"><BioIcon icon="bi-bar-chart" className="text-accent me-2" />Dataset Statistics</h6>
-              <table className="table table-custom table-sm"><tbody>
-                <tr><td className="text-muted">FASTA files (genomes)</td><td className="fw-600 text-white">2,587</td></tr>
-                <tr><td className="text-muted">Taxon folders</td><td className="fw-600 text-white">1,683</td></tr>
-                <tr><td className="text-muted">Size on disk</td><td className="fw-600 text-white">4.0 GB</td></tr>
-                <tr><td className="text-muted">Share of each genome kept</td><td className="fw-600 text-white">median 31%</td></tr>
-                {/* The retired model's final numbers (backend/trained_models/kmer_metrics.json):
-                    metrics.kmer is now the model /predict serves, trained on Dataset 3 */}
-                <tr><td className="text-muted">BP analyzed per genome (original model)</td><td className="fw-600 text-white">up to 500,000</td></tr>
-                <tr><td className="text-muted">4-mer dimensions</td><td className="fw-600 text-white">256</td></tr>
-                <tr><td className="text-muted">Original K-mer RF trained on</td><td className="fw-600 text-white">6,002 genome–antibiotic pairs</td></tr>
-              </tbody></table>
+              <div className="table-responsive">
+                <table className="table table-custom table-sm"><tbody>
+                  <tr><td className="text-muted">FASTA files (genomes)</td><td className="fw-600 text-white">2,587</td></tr>
+                  <tr><td className="text-muted">Taxon folders</td><td className="fw-600 text-white">1,683</td></tr>
+                  <tr><td className="text-muted">Size on disk</td><td className="fw-600 text-white">4.0 GB</td></tr>
+                  <tr><td className="text-muted">Share of each genome kept</td><td className="fw-600 text-white">median 31%</td></tr>
+                  {/* The retired model's final numbers (backend/trained_models/kmer_metrics.json):
+                      metrics.kmer is now the model /predict serves, trained on Dataset 3 */}
+                  <tr><td className="text-muted">BP analyzed per genome (original model)</td><td className="fw-600 text-white">up to 500,000</td></tr>
+                  <tr><td className="text-muted">4-mer dimensions</td><td className="fw-600 text-white">256</td></tr>
+                  <tr><td className="text-muted">Original K-mer RF trained on</td><td className="fw-600 text-white">6,002 genome–antibiotic pairs</td></tr>
+                </tbody></table>
+              </div>
             </div>
 
             <div className="info-card mb-4">
@@ -432,15 +436,17 @@ export default function Datasets() {
           <div className="col-lg-4">
             <div className="info-card h-100">
               <h6 className="card-section-title"><BioIcon icon="bi-bar-chart" className="text-accent me-2" />Dataset Statistics</h6>
-              <table className="table table-custom table-sm mb-0"><tbody>
-                <tr><td className="text-muted">Genomes</td><td className="fw-600 text-white">24,926</td></tr>
-                <tr><td className="text-muted">With a lab result</td><td className="fw-600 text-white">22,475</td></tr>
-                <tr><td className="text-muted">Total length</td><td className="fw-600 text-white">102.5 billion bp</td></tr>
-                <tr><td className="text-muted">Median genome</td><td className="fw-600 text-white">4.5 million bp</td></tr>
-                <tr><td className="text-muted">Size on disk</td><td className="fw-600 text-white">98 GB</td></tr>
-                <tr><td className="text-muted">Searched by AMRFinderPlus</td><td className="fw-600 text-white">all 24,926</td></tr>
-                <tr><td className="text-muted">With a resistance gene</td><td className="fw-600 text-white">22,949</td></tr>
-              </tbody></table>
+              <div className="table-responsive">
+                <table className="table table-custom table-sm mb-0"><tbody>
+                  <tr><td className="text-muted">Genomes</td><td className="fw-600 text-white">24,926</td></tr>
+                  <tr><td className="text-muted">With a lab result</td><td className="fw-600 text-white">22,475</td></tr>
+                  <tr><td className="text-muted">Total length</td><td className="fw-600 text-white">102.5 billion bp</td></tr>
+                  <tr><td className="text-muted">Median genome</td><td className="fw-600 text-white">4.5 million bp</td></tr>
+                  <tr><td className="text-muted">Size on disk</td><td className="fw-600 text-white">98 GB</td></tr>
+                  <tr><td className="text-muted">Searched by AMRFinderPlus</td><td className="fw-600 text-white">all 24,926</td></tr>
+                  <tr><td className="text-muted">With a resistance gene</td><td className="fw-600 text-white">22,949</td></tr>
+                </tbody></table>
+              </div>
             </div>
           </div>
         </div>
@@ -474,13 +480,15 @@ export default function Datasets() {
           <div className="col-lg-4">
             <div className="info-card h-100">
               <h6 className="card-section-title"><BioIcon icon="bi-bar-chart" className="text-accent me-2" />Dataset Statistics</h6>
-              <table className="table table-custom table-sm mb-0"><tbody>
-                <tr><td className="text-muted">Rows</td><td className="fw-600 text-white">171,000</td></tr>
-                <tr><td className="text-muted">Genomes</td><td className="fw-600 text-white">69,708</td></tr>
-                <tr><td className="text-muted">Antibiotics</td><td className="fw-600 text-white">93</td></tr>
-                <tr><td className="text-muted">Columns</td><td className="fw-600 text-white">21</td></tr>
-                <tr><td className="text-muted">Size</td><td className="fw-600 text-white">30 MB</td></tr>
-              </tbody></table>
+              <div className="table-responsive">
+                <table className="table table-custom table-sm mb-0"><tbody>
+                  <tr><td className="text-muted">Rows</td><td className="fw-600 text-white">171,000</td></tr>
+                  <tr><td className="text-muted">Genomes</td><td className="fw-600 text-white">69,708</td></tr>
+                  <tr><td className="text-muted">Antibiotics</td><td className="fw-600 text-white">93</td></tr>
+                  <tr><td className="text-muted">Columns</td><td className="fw-600 text-white">21</td></tr>
+                  <tr><td className="text-muted">Size</td><td className="fw-600 text-white">30 MB</td></tr>
+                </tbody></table>
+              </div>
             </div>
           </div>
         </div>
@@ -521,14 +529,16 @@ export default function Datasets() {
           <div className="col-lg-4">
             <div className="info-card h-100">
               <h6 className="card-section-title"><BioIcon icon="bi-bar-chart" className="text-accent me-2" />Dataset Statistics</h6>
-              <table className="table table-custom table-sm mb-0"><tbody>
-                <tr><td className="text-muted">Lab curves</td><td className="fw-600 text-white">5 drugs &times; 4 populations</td></tr>
-                <tr><td className="text-muted">Lab time points</td><td className="fw-600 text-white">days 0, 2, 4, 6, 8</td></tr>
-                <tr><td className="text-muted">Hospital series</td><td className="fw-600 text-white">31 countries, 2005&ndash;2024</td></tr>
-                <tr><td className="text-muted">Used in the fit</td><td className="fw-600 text-white">5 lab + 10 countries</td></tr>
-                <tr><td className="text-muted">Median R&sup2;</td><td className="fw-600 text-white">0.91</td></tr>
-                <tr><td className="text-muted">Location</td><td className="fw-600 text-white font-mono small">evolution_curves/</td></tr>
-              </tbody></table>
+              <div className="table-responsive">
+                <table className="table table-custom table-sm mb-0"><tbody>
+                  <tr><td className="text-muted">Lab curves</td><td className="fw-600 text-white">5 drugs &times; 4 populations</td></tr>
+                  <tr><td className="text-muted">Lab time points</td><td className="fw-600 text-white">days 0, 2, 4, 6, 8</td></tr>
+                  <tr><td className="text-muted">Hospital series</td><td className="fw-600 text-white">31 countries, 2005&ndash;2024</td></tr>
+                  <tr><td className="text-muted">Used in the fit</td><td className="fw-600 text-white">5 lab + 10 countries</td></tr>
+                  <tr><td className="text-muted">Median R&sup2;</td><td className="fw-600 text-white">0.91</td></tr>
+                  <tr><td className="text-muted">Location</td><td className="fw-600 text-white font-mono small">evolution_curves/</td></tr>
+                </tbody></table>
+              </div>
             </div>
           </div>
         </div>
@@ -611,14 +621,16 @@ export default function Datasets() {
           <div className="col-lg-4">
             <div className="info-card mb-4">
               <h6 className="card-section-title"><BioIcon icon="bi-bar-chart" className="text-accent me-2" />Dataset Statistics</h6>
-              <table className="table table-custom table-sm"><tbody>
-                <tr><td className="text-muted">Mapped CSV files</td><td className="fw-600 text-white">1,683</td></tr>
-                <tr><td className="text-muted">Linked rows</td><td className="fw-600 text-white">110,493</td></tr>
-                <tr><td className="text-muted">Genomes linked</td><td className="fw-600 text-white">2,567</td></tr>
-                <tr><td className="text-muted">Antibiotics</td><td className="fw-600 text-white">101</td></tr>
-                <tr><td className="text-muted">Taxon files with genomes</td><td className="fw-600" style={{color: 'var(--emerald2)'}}>1,683 of 3,655 (46%)</td></tr>
-                <tr><td className="text-muted">Original K-mer RF trained on</td><td className="fw-600 text-white">6,002 rows</td></tr>
-              </tbody></table>
+              <div className="table-responsive">
+                <table className="table table-custom table-sm"><tbody>
+                  <tr><td className="text-muted">Mapped CSV files</td><td className="fw-600 text-white">1,683</td></tr>
+                  <tr><td className="text-muted">Linked rows</td><td className="fw-600 text-white">110,493</td></tr>
+                  <tr><td className="text-muted">Genomes linked</td><td className="fw-600 text-white">2,567</td></tr>
+                  <tr><td className="text-muted">Antibiotics</td><td className="fw-600 text-white">101</td></tr>
+                  <tr><td className="text-muted">Taxon files with genomes</td><td className="fw-600" style={{color: 'var(--emerald2)'}}>1,683 of 3,655 (46%)</td></tr>
+                  <tr><td className="text-muted">Original K-mer RF trained on</td><td className="fw-600 text-white">6,002 rows</td></tr>
+                </tbody></table>
+              </div>
             </div>
 
             <div className="info-card">

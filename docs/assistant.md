@@ -15,7 +15,7 @@ Contents: [1. Why it exists](#1-why-it-exists) ·
 [4. Retrieval: BM25](#4-retrieval-bm25) ·
 [5. Generation: Grok](#5-generation-grok) ·
 [6. The API](#6-the-api) ·
-[7. The page](#7-the-page) ·
+[7. The page and the panel](#7-the-page-and-the-floating-panel) ·
 [8. Configuration](#8-configuration) ·
 [9. Running it](#9-running-it) ·
 [10. Rebuilding the passages](#10-rebuilding-the-passages) ·
@@ -280,10 +280,50 @@ file is missing, and the Grok statuses in the table above. A question longer
 than 1000 characters is truncated, not refused; control characters and repeated
 whitespace are stripped (`clean_question`).
 
-## 7. The page
+## 7. The page, and the floating panel
+
+Two ways into the same conversation. Both call `POST /api/ask/` through
+[`web/src/lib/assistant.ts`](../web/src/lib/assistant.ts), which holds the
+state, and both draw a turn with
+[`web/src/components/AssistantTurns.tsx`](../web/src/components/AssistantTurns.tsx),
+so they cannot answer differently or drift apart.
+
+### 7.1 The floating panel (added 2026-12-20)
+
+[`web/src/components/AssistantWidget.tsx`](../web/src/components/AssistantWidget.tsx),
+mounted in `Layout` so it is on **every** page.
+
+- **Closed, it is one button** in the bottom-right corner: a chat icon with the
+  label "Ask about this project". On a phone the label is dropped and the
+  button becomes a circle, because the text does not fit beside the icon; the
+  `aria-label` still names it for a screen reader.
+- **Open, it is a panel** with a cross in its header. On a desktop it is a
+  25 rem card above the corner; on a phone (`max-width: 575.98px`) it covers
+  the screen, because a 380 px card on a 360 px screen leaves no room for an
+  answer, let alone its sources. It respects `env(safe-area-inset-*)`, so the
+  notch and the home indicator do not sit on top of it.
+- **Closing:** the cross, or Escape from anywhere in the panel.
+- **Whether it was open is remembered in `sessionStorage`**, not
+  `localStorage`: moving between pages keeps it open, but a fresh visit starts
+  closed, so nobody meets a chat panel they did not ask for.
+- Its header carries the same two warnings as the page: a `DOCUMENTATION`
+  badge and the line "Not a model: it reads this project's documents". Before
+  the first question it also links to `/forecast` and `/predict` as the
+  trained models. A test asserts both are present.
+- An expand icon opens the full page; the widget **hides itself on
+  `/assistant`**, so the two are never on screen at once.
+- The panel's body scrolls with `overscroll-behavior: contain`, so scrolling
+  to the end of an answer does not start scrolling the page behind it.
+- Styles: [`web/src/styles/assistant.css`](../web/src/styles/assistant.css),
+  with dark-mode shadows in `dark.css` as the project requires. It is hidden
+  in `@media print` and its hover lift is dropped under
+  `prefers-reduced-motion`.
+
+### 7.2 The full page
 
 [`web/src/pages/Assistant.tsx`](../web/src/pages/Assistant.tsx), routed at
-`/assistant`, linked in the navbar as **Assistant**.
+`/assistant`, linked in the navbar as **Assistant**. It is the panel's
+conversation with room to read the passages.
 
 - A banner states, before anything is asked, that this is **not one of the
   project's models** and links to `/forecast` and `/predict` for the trained
@@ -310,9 +350,37 @@ them; nothing is stored in the repository):
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `XAI_API_KEY` | *(unset)* | the key from console.x.ai. **Unset disables generation only** — retrieval still answers |
+| `XAI_API_KEY` | *(unset)* | the provider's key. **Unset disables generation only** — retrieval still answers |
 | `XAI_MODEL` | `grok-4.3` | model id |
 | `XAI_BASE_URL` | `https://api.x.ai/v1` | API root; any OpenAI-compatible endpoint works |
+
+### Grok (xAI) or Groq — either one
+
+The call is a plain OpenAI-compatible `POST /chat/completions`, so the provider
+is three environment variables, not a code change. The key's prefix says which
+you have:
+
+| Key prefix | Provider | `XAI_BASE_URL` | `XAI_MODEL` |
+|---|---|---|---|
+| `xai-...` | xAI Grok (console.x.ai) | *(default)* | *(default)* `grok-4.3` |
+| `gsk_...` | Groq (console.groq.com) | `https://api.groq.com/openai/v1` | e.g. `llama-3.3-70b-versatile` |
+
+The variable names keep the `XAI_` prefix whichever provider is used, because
+renaming them would break every deployment that already sets them.
+
+[`scripts/check_assistant_key.py`](../scripts/check_assistant_key.py) checks a
+key end to end without printing it: it reports the key's length and prefix
+shape only, lists the models the key may actually use, and sends one short
+completion.
+
+```bash
+python scripts/check_assistant_key.py            # as configured
+python scripts/check_assistant_key.py --ipv4     # if the handshake times out
+```
+
+`--ipv4` exists because `api.groq.com` resolves to IPv6 first and some home
+connections route it nowhere, which surfaces as a TLS handshake that times out
+after 30 s while `curl` (which picks IPv4) connects instantly.
 
 `RATE_LIMITS['ask'] = '10/m'` in settings caps requests per IP.
 

@@ -147,3 +147,17 @@
 [data-theme="dark"] .form-select-custom {
   background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
 }
+
+/* ---- The floating project assistant (styles/assistant.css) ---------- */
+[data-theme="dark"] .assistant-launcher {
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme="dark"] .assistant-launcher:hover,
+[data-theme="dark"] .assistant-launcher:focus-visible {
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
+}
+
+[data-theme="dark"] .assistant-panel {
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.7);
+}

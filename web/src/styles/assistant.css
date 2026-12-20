@@ -1,0 +1,175 @@
+/* ============================================================
+   The floating project assistant (components/AssistantWidget.tsx).
+
+   Two states, one element each: a launcher button and a panel.
+   On a phone the panel fills the screen; a 380 px card on a 360 px
+   screen leaves no room for an answer, let alone its sources.
+   Dark-mode overrides live in dark.css, nowhere else.
+   ============================================================ */
+
+.assistant-launcher {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 1035;                 /* under a modal (1055), over sticky headers */
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.1rem;
+  border: 1px solid var(--border-md);
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--accent);
+  font-size: 0.9rem;
+  font-weight: 600;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.16);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.assistant-launcher:hover,
+.assistant-launcher:focus-visible {
+  background: var(--primary-dim);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.22);
+  transform: translateY(-1px);
+}
+
+.assistant-launcher i {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.assistant-panel {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 1035;
+  width: 25rem;
+  max-width: calc(100vw - 2.5rem);
+  max-height: min(34rem, calc(100vh - 6rem));
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-md);
+  border-radius: 0.9rem;
+  background: var(--bg-card);
+  box-shadow: 0 16px 48px rgba(15, 23, 42, 0.26);
+  overflow: hidden;
+}
+
+.assistant-panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.7rem 0.85rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-card2);
+}
+
+.assistant-panel-sub {
+  font-size: 0.75rem;
+  color: var(--text-2);
+  margin-top: 0.15rem;
+}
+
+.assistant-panel-expand {
+  padding: 0 0.35rem;
+  color: var(--text-2);
+}
+
+.assistant-panel-body {
+  flex: 1 1 auto;
+  min-height: 0;                 /* so the flex child may actually scroll */
+  overflow-y: auto;
+  overscroll-behavior: contain;  /* the page behind does not scroll with it */
+  -webkit-overflow-scrolling: touch;
+  padding: 0.85rem;
+}
+
+.assistant-panel-footer {
+  flex: 0 0 auto;
+  padding: 0.65rem 0.85rem;
+  border-top: 1px solid var(--border);
+  background: var(--bg-card2);
+}
+
+.assistant-panel-status {
+  margin-top: 0.4rem;
+  font-size: 0.72rem;
+  color: var(--text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The panel's cards are nested inside a card, so they stay flat. */
+.assistant-panel .card {
+  border-color: var(--border);
+  box-shadow: none;
+}
+
+.assistant-panel .card-header {
+  padding: 0.5rem 0.65rem;
+  font-size: 0.85rem;
+}
+
+.assistant-panel .card-body {
+  padding: 0.65rem;
+  font-size: 0.9rem;
+}
+
+.assistant-panel .list-group-item {
+  padding: 0.5rem 0.65rem;
+  font-size: 0.85rem;
+}
+
+/* ---- Phones: the panel is the screen ------------------------------- */
+@media (max-width: 575.98px) {
+  .assistant-launcher {
+    right: 1rem;
+    bottom: 1rem;
+    padding: 0.75rem;
+    border-radius: 50%;
+  }
+
+  /* The label would not fit beside the icon; the aria-label still names it. */
+  .assistant-launcher-text {
+    display: none;
+  }
+
+  .assistant-launcher i {
+    font-size: 1.35rem;
+  }
+
+  .assistant-panel {
+    inset: 0;
+    width: auto;
+    max-width: none;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    /* Clear the notch and the home indicator on a phone. */
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+/* ---- Printing: neither state belongs on paper ---------------------- */
+@media print {
+  .assistant-launcher,
+  .assistant-panel {
+    display: none !important;
+  }
+}
+
+/* ---- Reduced motion ------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  .assistant-launcher {
+    transition: none;
+  }
+
+  .assistant-launcher:hover,
+  .assistant-launcher:focus-visible {
+    transform: none;
+  }
+}

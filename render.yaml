@@ -9,8 +9,8 @@
 # the first request after a quiet spell takes about a minute. One worker only:
 # the API is 185 MB with every model loaded, so two would not fit in 512 MB.
 #
-# The four secrets are marked sync:false, which means Render asks for them in
-# the dashboard and keeps them out of this file and out of git.
+# The secrets are marked sync:false, which means Render asks for them in the
+# dashboard and keeps them out of this file and out of git.
 services:
   - type: web
     name: amr-api
@@ -29,7 +29,13 @@ services:
         sync: false
       - key: CORS_ALLOWED_ORIGINS  # the Vercel site, e.g. https://amr-web.vercel.app
         sync: false
-      - key: ADMIN_TOKEN           # guards /api/train/ and /api/reload/
+      - key: ADMIN_TOKEN           # guards /api/reload/
         generateValue: true
-      - key: XAI_API_KEY           # the assistant; unset = it answers from the documents
+      # The assistant (docs/assistant.md). With no key it still answers, with
+      # the matching documentation, so the site works before these are set.
+      - key: XAI_API_KEY           # xai-... (xAI Grok) or gsk_... (Groq)
+        sync: false
+      - key: XAI_BASE_URL          # Groq only: https://api.groq.com/openai/v1
+        sync: false
+      - key: XAI_MODEL             # Groq only: e.g. llama-3.3-70b-versatile
         sync: false
