@@ -159,10 +159,11 @@ file** named `.env` does not: it writes a file into the service's disk, and
 nothing in this backend ever reads a file for configuration, so the values
 would be silently ignored.
 
-**One worker, deliberately.** The API is 185 MB resident with every model
-loaded, and a free Render instance has 512 MB, so two workers would not fit.
-`backend/Procfile` reads `--workers ${WEB_CONCURRENCY:-1}`, so a paid instance
-can raise it without an edit.
+**One worker, deliberately.** The API is 186 MB resident with every model
+loaded, or 220 MB with `FORECAST_MODEL=xgboost`, and a free Render instance has
+512 MB, so two workers would not fit either way. `backend/Procfile` reads
+`--workers ${WEB_CONCURRENCY:-1}`, so a paid instance can raise it without an
+edit.
 
 **Not the Dockerfile.** That image installs conda and AMRFinderPlus and its
 pinned database, which the free plan cannot build. Without AMRFinderPlus the
