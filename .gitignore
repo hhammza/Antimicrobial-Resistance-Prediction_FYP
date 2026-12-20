@@ -37,6 +37,21 @@ Data/amrfinder_output/
 Data/amr_full/
 Data/genome_meta/
 
+# The downloaded source data, untracked 2026-12-20. It was 5.2 GB of the
+# repository and nothing that runs needs it: the served API never opens it,
+# and /api/train/ answers 503 "Training data not found" when it is absent.
+# Git clones it on every deploy, which no free host will carry, so it lives
+# on the team Google Drive instead (links in docs/DATA_LINKS.md).
+# Still tracked, because they are small and something uses them:
+# Data/evolution_curves (experiments/evolution/calibrate.py and CI),
+# Data/report_figures, and the sample_* folders the k-mer trainer falls back
+# to when the full data is missing.
+Data/fasta_output/
+Data/amr_output/
+Data/mapped_output/
+Data/sample_amr_data/
+Data/BVBRC_genome_amr.csv
+
 
 # ------------------------------------------------------------
 # TRAINED MODEL ARTIFACTS
