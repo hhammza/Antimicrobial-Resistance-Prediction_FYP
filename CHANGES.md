@@ -20,6 +20,42 @@ Baseline is commit **`52ae361`** *(Add amrpredict library and macOS launcher, 20
 
 ---
 
+## /forecast now serves XGBoost (2026-12-20, Hamza)
+
+**Why:** notebook 08 tuned nine model families on the complete cleaned export and XGBoost came first on laboratory-measured test rows, the figure this project selects on: **lab AUC 0.9108** against the served LightGBM's **0.9081**. The website had gone on serving the untuned LightGBM while the comparison that chose otherwise sat in the notebook.
+
+**The trade-off, stated plainly:** the gain is +0.0027 lab AUC, real in the paired genome bootstrap but small. The cost is that XGBoost misses **1.25 percentage points more resistant isolates** (very major error 9.88% against 8.63%), which is the dangerous error. Both are inside the protocol's 10% cap, XGBoost with 0.12 points of room. It also makes 2.7 points fewer false-resistant calls. Decision: serve XGBoost, keep the switch back to one environment variable. The full table, including the re-tuned LightGBM that is the like-for-like comparison, is in [docs/forecast-model.md](docs/forecast-model.md).
+
+**Changes:**
+
+| | |
+|---|---|
+| [backend/ml_models/xgb_forecaster.py](backend/ml_models/xgb_forecaster.py) | New. An adapter with `.predict(frame)` and `.pandas_categorical`, which is all `LGBMResistancePredictor` asks of the model it holds — so the feature pipeline, the rate lookups, the unknown-category handling and the evidence panel are untouched |
+| [backend/ml_models/lgbm_predictor.py](backend/ml_models/lgbm_predictor.py) | `_open_forecaster()` picks the booster from `FORECAST_MODEL`; `self.algorithm` names it; the bundle's threshold, calibrator and metrics replace the LightGBM run's; `model_used` and the `calibrated` flag read from `self.algorithm` instead of fixed text |
+| [scripts/export_xgb_forecaster.py](scripts/export_xgb_forecaster.py) | New. Builds `backend/trained_models/forecast_xgb/` from the notebook's artefacts, which are gitignored and never deployed |
+| [backend/tests/test_xgb_forecaster.py](backend/tests/test_xgb_forecaster.py) | New, 11 tests |
+| [render.yaml](render.yaml), [backend/requirements.txt](backend/requirements.txt), [.gitignore](.gitignore) | `FORECAST_MODEL=xgboost`, `xgboost>=2.0`, and the bundle un-ignored |
+| [web/src/pages/Home.tsx](web/src/pages/Home.tsx), [frontend/templates/index.html](frontend/templates/index.html), [web/src/lib/types.ts](web/src/lib/types.ts) | The model card read "LightGBM Gradient Boosting" as fixed text. Both now read `health.models.lgbm_forecasting.model_type`, which the backend fills from the booster it loaded |
+| [docs/forecast-model.md](docs/forecast-model.md) | New |
+
+**Three things had to be got right, and one of them was nearly wrong.**
+
+*The category levels.* A LightGBM model file carries its pandas category levels inside it; an XGBoost JSON does not. Without them every category would be unknown and the model would answer confidently having been told nothing about which antibiotic was asked about. They are exported into `categories.json`, and the export **refuses to write a bundle unless all five lists match the served LightGBM's** — they do, which is the evidence both models saw the same cleaning run.
+
+*The category codes.* `features_frame()` builds each categorical column with `astype('category')`, whose levels are only the values in that batch. LightGBM re-maps against its training levels; XGBoost takes the codes as given, so a one-row request would score whatever antibiotic was asked about as code 0. `XGBForecaster.predict()` re-imposes the training levels first. The test is that a row scores identically alone and inside a batch.
+
+*The tree count — the bug.* The tuning run stopped early at iteration 651. The file holds **702** trees; the measured model is the first **652** (`comparison.csv` records "652 trees" in its own `size` column). A plain `Booster.predict()` uses every tree, which disagreed with the notebook's saved test predictions on **217,859 of 1,569,432 rows (13.9%)**, by up to **0.059** — enough to cross the 0.16 threshold and flip a label. Nothing visible would have reported it: the page would have shown a lab AUC of 0.9108 beside forecasts from a model that did not have it. `XGBForecaster` reads `best_iteration` and scores that range, after which the served path reproduces the notebook **exactly**, maximum difference `0.000e+00` across all 1,569,432 test rows with the calibrator applied.
+
+**The export checks its own numbers.** It recomputes six rates — overall and laboratory very major error, major error and accuracy — from the saved test predictions at the serving threshold, and stops if any disagrees with `comparison.csv` by more than 0.0005. Only the AUCs and their intervals are taken as given.
+
+**Cost, measured on the real application** with Django and every model loaded: 186 MB for LightGBM, **220 MB** for XGBoost, so 43% of Render's 512 MB against 36%. An earlier estimate of +163 MB was wrong — it measured `import xgboost` into a bare interpreter, double-counting the numpy and scipy that pandas, Django and lightgbm already load. LightGBM stays loaded either way: the k-mer, genome and timeline models use it.
+
+**Known divergence.** `pip install amrpredict` bundles the LightGBM forecaster, so with the API on XGBoost the library answers differently for the same isolate. `test_library_parity.py` skips rather than fails there, with a message saying exactly that. Closing it means publishing `amrpredict` 0.4.0 with the XGBoost bundle, which makes `xgboost` a hard dependency of the library and adds 28 MB to the wheel. Not done.
+
+**Tests:** backend 184 (was 173), Flask 85, evolution 12, library 55, React 125, typecheck and build clean.
+
+---
+
 ## The training split no longer leaks, and the Train page is gone (2026-12-20, Hamza)
 
 Two changes to the same part of the project, both asked for after the project-wide pass above.
@@ -1172,6 +1208,6 @@ A plain HTML `required` attribute does not work here. One of the two inputs is a
 | Taxon IDs are strain-level, so the UI's Taxon ID field can never match | [HANDBOOK §3.4](experiments/HANDBOOK.md#34-known-data-quality-issues) |
 | Timeline compartments exceed 100% after susceptible exhaustion | [README.md §11.3](docs/known-issues.md) |
 | No DeLong or McNemar test between runs, no calibration plots, single seed | [HANDBOOK §13](experiments/HANDBOOK.md#13-limitations-of-this-harness) |
-| XGBoost and CatBoost written but not installed | [HANDBOOK §7](experiments/HANDBOOK.md#7-algorithms) |
+| ~~XGBoost and CatBoost written but not installed~~ | Closed 2026-12-20: both were trained in notebooks 07 and 08, and XGBoost is now what `/forecast` serves ([docs/forecast-model.md](docs/forecast-model.md)) |
 | Junk antibiotic names still in the vocabulary (`amipicillin_sulbactam`, `extended spectrum beta lactamase`) | [HANDBOOK §3.4](experiments/HANDBOOK.md#34-known-data-quality-issues), fix in [data_prep.py](experiments/lib/data_prep.py) |
 | Track B (genome model) and Track C (timeline) have no harness | [EXPERIMENT_PLAN.md §5](docs/EXPERIMENT_PLAN.md#5-track-b-genome-model-experiments), [§6](docs/EXPERIMENT_PLAN.md#6-track-c-the-timeline-simulation) |

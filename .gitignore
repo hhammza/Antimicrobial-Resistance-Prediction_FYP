@@ -244,6 +244,10 @@ backend/trained_models/*
 # The RL agent behind /api/timeline/'s rl block (experiments/evolution/rl_train.py):
 # policy weights as numpy arrays, 44 KB
 !backend/trained_models/rl_agent/
+# The XGBoost forecaster /forecast serves when FORECAST_MODEL=xgboost
+# (scripts/export_xgb_forecaster.py): booster, isotonic calibrator, the pandas
+# category levels an XGBoost file cannot carry, and the test numbers. 28 MB
+!backend/trained_models/forecast_xgb/
 
 
 # ------------------------------------------------------------

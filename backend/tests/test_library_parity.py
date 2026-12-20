@@ -6,6 +6,12 @@ The library carries its own copy of the forecaster loader (amrpredict/lgbm.py,
 ported from ml_models/lgbm_predictor.py) and of the model files. When both hold
 the same promoted run, any difference in output means the two loaders have
 drifted apart.
+
+A deployment running with FORECAST_MODEL=xgboost is a different run from the
+LightGBM the library bundles, so this skips rather than fails - the two are
+genuinely different models and comparing them proves nothing. The skip message
+says so, because a quiet skip here would otherwise hide a real divergence
+between what the API answers and what `pip install amrpredict` answers.
 """
 import os
 import sys
@@ -39,8 +45,13 @@ class Parity(unittest.TestCase):
         if not (cls.backend.is_trained and cls.library.is_trained):
             raise unittest.SkipTest('a forecaster is missing')
         if cls.backend.run_id != cls.library.run_id:
+            why = ('promote.py --library')
+            if cls.backend.algorithm != 'LightGBM':
+                why = (f'the backend is serving {cls.backend.algorithm} '
+                       '(FORECAST_MODEL) and the library bundles LightGBM, so '
+                       'the API and `pip install amrpredict` answer differently')
             raise unittest.SkipTest(f'different runs: backend {cls.backend.run_id}, '
-                                    f'library {cls.library.run_id} (promote.py --library)')
+                                    f'library {cls.library.run_id} - {why}')
 
     def test_same_probability_call_and_evidence(self):
         for case in CASES:

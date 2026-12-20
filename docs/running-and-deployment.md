@@ -139,6 +139,7 @@ site works before an account exists.
 | Variable | Default | What it does |
 |---|---|---|
 | `ADMIN_TOKEN` | unset | Guards `/api/reload/`. Unset switches that endpoint **off** (503); it is never left open, so skipping this is safe |
+| `FORECAST_MODEL` | unset (LightGBM) | `xgboost` serves notebook 08's tuned XGBoost on `/forecast` instead, from `backend/trained_models/forecast_xgb/`: +0.0027 laboratory AUC, +35 MB resident, 1.25 points more missed resistant isolates. Falls back to LightGBM with a message if the bundle or the package is missing, so it never breaks a deployment. [Which model answers /forecast](forecast-model.md) |
 | `PYTHON_VERSION` | `3.12` | Already in `render.yaml` |
 | `WEB_CONCURRENCY` | `1` | Gunicorn workers. Do not raise it on a free instance; see below |
 | `RATELIMIT_ENABLE` | `True` | Leave it |

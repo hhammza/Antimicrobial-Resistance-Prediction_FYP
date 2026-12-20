@@ -237,7 +237,14 @@ export default function Home() {
               <div className="model-icon lgbm-icon"><BioIcon icon="bi-graph-up-arrow" /></div>
               <div className="flex-grow-1">
                 <div className="fw-700 text-white fs-15">AMR Resistance Forecasting</div>
-                <div className="model-subtitle">LightGBM Gradient Boosting · Trained on real data</div>
+                {/* Named by the backend (health.models.lgbm_forecasting.model_type),
+                    which reports the booster it actually loaded. Hard-coding
+                    "LightGBM" here would contradict the forecast itself when the
+                    server runs with FORECAST_MODEL=xgboost. */}
+                <div className="model-subtitle">
+                  {health?.models?.lgbm_forecasting?.model_type || 'Gradient Boosting'}
+                  {' · Trained on real data'}
+                </div>
               </div>
               <ModelStatus status={health?.models?.lgbm_forecasting} loading={health === undefined} />
             </div>

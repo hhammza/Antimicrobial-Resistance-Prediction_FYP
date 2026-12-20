@@ -3,6 +3,10 @@ djangorestframework>=3.14
 django-cors-headers>=4.3
 django-ratelimit>=4.1
 lightgbm>=4.0
+# Serves the forecast only when FORECAST_MODEL=xgboost; the import alone costs
+# ~136 MB of resident memory, so an instance that cannot afford it leaves the
+# variable unset and keeps LightGBM (ml_models/xgb_forecaster.py)
+xgboost>=2.0
 scikit-learn>=1.3
 pandas>=2.0
 numpy>=1.24

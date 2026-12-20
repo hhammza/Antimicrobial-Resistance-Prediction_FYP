@@ -231,7 +231,10 @@
           <div class="model-icon lgbm-icon"><i class="bi bi-graph-up-arrow"></i></div>
           <div class="flex-grow-1">
             <div class="fw-700 text-white fs-15">AMR Resistance Forecasting</div>
-            <div class="model-subtitle">LightGBM Gradient Boosting · Trained on real data</div>
+            {# Named by /api/health/, which reports the booster the backend
+               actually loaded, so this never contradicts the forecast when the
+               server runs with FORECAST_MODEL=xgboost. #}
+            <div class="model-subtitle">{{ (health.models.lgbm_forecasting.model_type if health and health.models and health.models.lgbm_forecasting else None) or 'Gradient Boosting' }} · Trained on real data</div>
           </div>
           {% if health and health.models and health.models.lgbm_forecasting %}
             {% if health.models.lgbm_forecasting.trained %}

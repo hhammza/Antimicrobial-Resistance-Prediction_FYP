@@ -10,6 +10,7 @@ The detailed guides for the AMR Intelligence Platform. The top-level [README](..
 | [Overview](overview.md) | The 60-second version, the problem, the three questions the platform answers, and the dated update notes |
 | [Architecture](architecture.md) | Repository map, the layers, and one genome upload traced from the browser to the model and back |
 | [The prediction engines](models.md) | The five trained models (forecaster, gene and k-mer genome models, timeline ML model, RL agent) and the simulation: inputs, outputs, results |
+| [Which model answers /forecast](forecast-model.md) | The XGBoost/LightGBM switch: why XGBoost, what it costs, how the bundle is built and checked, how to go back |
 | [Data and training](data-and-training.md) | BV-BRC data, cleaning, the production trainer, the experiment harness, and the notebooks the models came from |
 | [The amrpredict library](library.md) | The pip-installable package and its command line |
 | [The project assistant](assistant.md) | The /assistant page and `/api/ask/`: BM25 retrieval over this project's own documents, with Grok writing the answer from what it found. Not a model: it never predicts |

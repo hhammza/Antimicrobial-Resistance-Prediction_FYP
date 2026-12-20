@@ -6,7 +6,7 @@
 
 | Engine | Kind | Page | Section |
 |---|---|---|---|
-| Forecaster `D3_forecaster_deploy_v7` | LightGBM, trained | `/forecast` | 4.1 |
+| Forecaster `nb08_xgboost_tuned` (or `D3_forecaster_deploy_v7`) | XGBoost or LightGBM, trained; `FORECAST_MODEL` chooses — see [which model answers /forecast](forecast-model.md) | `/forecast` | 4.1 |
 | Gene model `G_genes_deploy` and k-mer model `G_kmer_deploy` | LightGBM, trained (two models) | `/predict` | 4.2 |
 | Mutation timeline | Logistic-growth simulation, **not trained** | `/timeline`, what-if simulation | 4.3 |
 | Timeline ML model `TL_timeline_ml` | LightGBM, trained | `/timeline`, ML trend forecast (the default tab) | 4.4 |
@@ -16,7 +16,14 @@ Since 2026-11-15 the two `/timeline` tabs call separate endpoints: `/api/timelin
 
 The forecaster, the genome models and the simulation share one design: a class with `_load()`, `predict()` and a `status` property; if the artifact is missing, `is_trained` stays `False` and a **heuristic fallback** answers instead. That fallback is what keeps the app demo-able on a fresh clone, and also what hides failures ([§11.1](known-issues.md)).
 
-### 4.1 LightGBM resistance forecaster - `ml_models/lgbm_predictor.py`
+### 4.1 Resistance forecaster - `ml_models/lgbm_predictor.py`
+
+Since 2026-12-20 this class can serve either of two trained boosters over the
+same 14 features and the same pipeline: the LightGBM it was written for, or
+notebook 08's tuned XGBoost through `ml_models/xgb_forecaster.py`, chosen with
+the `FORECAST_MODEL` environment variable. Everything in this section applies
+to both. [Which model answers /forecast](forecast-model.md) covers the
+difference, the numbers behind the choice and how to switch back.
 
 **Input:** antibiotic (required), plus optional taxon ID, MIC value, MIC sign, genus, species.
 

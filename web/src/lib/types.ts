@@ -32,6 +32,11 @@ export interface ModelStatus {
   trained?: boolean;
   default_threshold?: number;
   run_id?: string;
+  /** The booster the backend loaded, e.g. 'XGBoost Gradient Boosting'. Declared
+      rather than left to the index signature below, which types it `unknown`
+      and so cannot be rendered. */
+  model_type?: string;
+  algorithm?: string;
   metrics?: MetricsFile;
   searches_genes?: boolean;
   [k: string]: unknown;

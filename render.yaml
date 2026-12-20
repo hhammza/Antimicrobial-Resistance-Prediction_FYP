@@ -7,7 +7,8 @@
 #
 # The free plan gives 0.1 CPU and 512 MB and sleeps after 15 minutes idle, so
 # the first request after a quiet spell takes about a minute. One worker only:
-# the API is 185 MB with every model loaded, so two would not fit in 512 MB.
+# the API is 186 MB with every model loaded, 220 MB with FORECAST_MODEL=xgboost,
+# so two would not fit in 512 MB either way.
 #
 # The secrets are marked sync:false, which means Render asks for them in the
 # dashboard and keeps them out of this file and out of git.
@@ -40,3 +41,9 @@ services:
         sync: false
       - key: XAI_MODEL             # Groq only: e.g. openai/gpt-oss-120b
         sync: false
+      # Which booster answers /api/forecast/. 'xgboost' serves the tuned
+      # XGBoost from notebook 08 (lab AUC 0.9108 against LightGBM's 0.9081);
+      # remove this or set anything else to go back to LightGBM, which is the
+      # only change needed - the bundle and the package both stay installed.
+      - key: FORECAST_MODEL
+        value: xgboost
