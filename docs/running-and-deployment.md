@@ -81,7 +81,65 @@ no state (`DATABASES = {}`) and the models travel inside the backend.
 | Build | `pip install -r requirements.txt` | `npm run build` (auto) |
 | Start | `gunicorn backend.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120` | static, no server |
 | Health check | `/api/health/` | n/a |
-| Env vars | `PYTHON_VERSION=3.12`, `SECRET_KEY`, `ALLOWED_HOSTS`, `ADMIN_TOKEN`, `CORS_ALLOWED_ORIGINS`, `XAI_API_KEY` | `VITE_API_URL` = the Render host + `/api` |
+| Env vars | the table below | `VITE_API_URL` = the Render host + `/api` |
+
+### Every environment variable, and whether you need it
+
+Read from `backend/backend/settings.py` and `backend/api/assistant.py`. Nothing
+else is consulted: there is no `python-dotenv` in `backend/requirements.txt`
+and no code that parses a file, so **every value must be a real environment
+variable**.
+
+**Required. The service will not start without them**, because `settings.py`
+raises `ImproperlyConfigured` when `DEBUG` is off and either is missing.
+
+| Variable | Value |
+|---|---|
+| `SECRET_KEY` | let Render generate it (`generateValue: true` in `render.yaml`) |
+| `ALLOWED_HOSTS` | the service's own host, e.g. `amr-api.onrender.com`. No scheme, comma-separated for several |
+
+**Required for the website to work.** The API is healthy without it, but every
+page fails in the browser.
+
+| Variable | Value |
+|---|---|
+| `CORS_ALLOWED_ORIGINS` | the Vercel address, e.g. `https://amr-web.vercel.app`. **With** the scheme, **no** trailing slash |
+
+Set it after Vercel gives you the URL; see the deployment order below.
+
+**The project assistant** ([assistant.md](assistant.md)). All three may be left
+out: `/api/ask/` then answers with the matching documentation instead, so the
+site works before an account exists.
+
+| Variable | Value |
+|---|---|
+| `XAI_API_KEY` | `gsk_...` (Groq) or `xai-...` (xAI Grok) |
+| `XAI_BASE_URL` | Groq: `https://api.groq.com/openai/v1`. Leave unset for xAI |
+| `XAI_MODEL` | Groq: e.g. `openai/gpt-oss-120b`. Leave unset for xAI. Confirm with `python scripts/check_assistant_key.py`, because providers retire ids |
+
+**Optional.**
+
+| Variable | Default | What it does |
+|---|---|---|
+| `ADMIN_TOKEN` | unset | Guards `/api/reload/`. Unset switches that endpoint **off** (503); it is never left open, so skipping this is safe |
+| `PYTHON_VERSION` | `3.12` | Already in `render.yaml` |
+| `WEB_CONCURRENCY` | `1` | Gunicorn workers. Do not raise it on a free instance; see below |
+| `RATELIMIT_ENABLE` | `True` | Leave it |
+
+**Do not set.**
+
+| Variable | Why not |
+|---|---|
+| `DEBUG` | Leave it unset so it stays `False`. `True` on a public URL serves tracebacks with the server's file paths |
+| `PORT` | Render sets it, and the start command already binds `$PORT` |
+| `AMRFINDER_PATH`, `AMRFINDER_THREADS`, `AMRFINDER_TIMEOUT`, `AMRFINDER_DATABASE` | AMRFinderPlus is not installed on the Python runtime, so the gene model is unavailable whatever these say |
+
+**Render's two `.env` features are not the same thing.** In the Environment
+tab, *Add from .env* pastes text and creates real environment variables from
+it: that works and is the quickest way to enter the list above. A **secret
+file** named `.env` does not: it writes a file into the service's disk, and
+nothing in this backend ever reads a file for configuration, so the values
+would be silently ignored.
 
 **One worker, deliberately.** The API is 185 MB resident with every model
 loaded, and a free Render instance has 512 MB, so two workers would not fit.

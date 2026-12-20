@@ -10,8 +10,9 @@ def env_list(name):
     return [v.strip() for v in os.environ.get(name, '').split(',') if v.strip()]
 
 
-# Local development: start.bat / start.sh set DEBUG=True. Production (Railway)
-# leaves DEBUG unset, so it is False, and must set SECRET_KEY and ALLOWED_HOSTS.
+# Local development: start.bat / start.sh set DEBUG=True. Production (Render,
+# Railway) leaves DEBUG unset, so it is False, and must set SECRET_KEY and
+# ALLOWED_HOSTS. docs/running-and-deployment.md lists every variable.
 DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 
 # No default key is committed. With DEBUG on and no key, a random one is made
@@ -29,8 +30,9 @@ ALLOWED_HOSTS = env_list('ALLOWED_HOSTS')
 if not ALLOWED_HOSTS and not DEBUG:
     raise ImproperlyConfigured('ALLOWED_HOSTS must be set when DEBUG is False.')
 
-# Token for /api/train/ and /api/reload/, sent as the X-Admin-Token header.
-# Unset = those endpoints are switched off (503), not open.
+# Token for /api/reload/, sent as the X-Admin-Token header. (/api/train/ was
+# removed on 2026-12-20; retraining is command-line only.)
+# Unset = the endpoint is switched off (503), not open.
 ADMIN_TOKEN = os.environ.get('ADMIN_TOKEN', '')
 
 INSTALLED_APPS = [
