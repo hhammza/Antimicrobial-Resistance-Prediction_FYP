@@ -56,7 +56,17 @@ the part of the project that would hold the answer. Do not guess.
 - Be direct and brief: a short paragraph, or a short list when the question \
 asks for several things. Plain language, no marketing.
 - The reader may be an examiner: prefer the project's own wording for its \
-models, data and results."""
+models, data and results.
+
+Formatting. The page renders a small subset of Markdown, so use only these:
+- **bold** for a name or a verdict, `backticks` for a file, flag or identifier.
+- A bullet list (- ) or a numbered list (1. ) when the answer has several parts.
+- A table, with its |---| separator row, when you are comparing things across \
+the same fields: a model comparison belongs in a table, not in prose.
+- A fenced code block for a command or a snippet.
+- At most one or two headings (## ), and only in a long answer. No title: the \
+page already shows the question above your answer.
+Do not use images, links, raw HTML or footnotes: they are shown as plain text."""
 
 _lock = threading.Lock()
 _index = None            # the BM25 index, once built
@@ -264,11 +274,22 @@ def _passages_as_answer(passages):
     if not passages:
         return ('The project documents do not contain anything close to that question. '
                 'Try naming a model, a dataset or a page of the site.')
-    lines = ['No XAI_API_KEY is set, so this answer is the matching documentation itself, '
-             'not a written reply:']
+    lines = ['No API key is set on this server, so this answer is the matching '
+             'documentation itself, not a written reply.']
     for n, p in enumerate(passages, 1):
-        lines.append(f"\n[{n}] {p['title']} — {p['source']}\n{p['text'][:600]}")
+        # Markdown, because the page renders it (web/src/components/AnswerText.tsx).
+        # The passage is passed through rather than quoted in a code block: it
+        # is Markdown already, written in one of this project's documents, so
+        # rendering it is what makes it readable. Only its heading is added.
+        lines.append(f"\n**[{n}] {p['title']}** — `{p['source']}`\n\n"
+                     f"{_balanced(p['text'][:600])}")
     return '\n'.join(lines)
+
+
+def _balanced(text):
+    """A passage cut at 600 characters can end inside a fenced code block,
+    which would swallow everything the page renders after it."""
+    return text + '\n```' if text.count('```') % 2 else text
 
 
 def _call_grok(question, passages, timeout=45):

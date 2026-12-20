@@ -113,7 +113,7 @@ export default function AssistantWidget() {
             </p>
             <div className="d-grid gap-2">
               {SUGGESTIONS_COMPACT.map(s => (
-                <button key={s} className="btn btn-sm btn-outline-primary text-start"
+                <button key={s} className="btn btn-sm btn-outline-primary text-start assistant-suggestion"
                         onClick={() => send(s)} disabled={busy}>
                   {s}
                 </button>

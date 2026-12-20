@@ -2,6 +2,7 @@
    widget and on the full page: a turn (question, answer, the passages it came
    from) and the collapsible source list. lib/assistant.ts holds the state. */
 import { useState } from 'react';
+import AnswerText from './AnswerText';
 import type { Source, Turn } from '../lib/assistant';
 
 export function SourceList({ sources, compact = false }:
@@ -52,9 +53,8 @@ export function TurnCard({ turn, compact = false }: { turn: Turn; compact?: bool
       <div className="card-body">
         {turn.answer && (
           <>
-            <p className="mb-0 text-break" style={{ whiteSpace: 'pre-wrap' }}>
-              {turn.answer.answer}
-            </p>
+            <AnswerText text={turn.answer.answer} sources={turn.answer.sources}
+                        compact={compact} />
             <SourceList sources={turn.answer.sources} compact={compact} />
             <p className="small text-body-secondary mt-3 mb-0">
               <i className="bi bi-robot me-1"></i>{turn.answer.written_by}

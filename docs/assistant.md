@@ -21,7 +21,9 @@ Contents: [1. Why it exists](#1-why-it-exists) ·
 [10. Rebuilding the passages](#10-rebuilding-the-passages) ·
 [11. Costs and limits](#11-costs-and-limits) ·
 [12. Tests](#12-tests) ·
-[13. What it deliberately does not do](#13-what-it-deliberately-does-not-do)
+[13. What it deliberately does not do](#13-what-it-deliberately-does-not-do) ·
+[14. How the answer is formatted](#14-how-the-answer-is-formatted) ·
+[15. Looking at it in a browser](#15-looking-at-it-in-a-browser)
 
 ---
 
@@ -463,3 +465,71 @@ python -m unittest discover -s backend/tests -p "test_assistant.py"
   full question.
 - **It does not learn from questions.** Nothing is written back; the corpus
   only changes when the builder is run.
+
+---
+
+## 14. How the answer is formatted
+
+The model writes Markdown. Until 2026-12-20 the page showed it as literal text:
+`**LightGBM**` with its stars, `- ` before every bullet, a table as a row of
+pipes. [`web/src/components/AnswerText.tsx`](../web/src/components/AnswerText.tsx)
+renders it.
+
+**Only the subset the system prompt asks for**, which keeps the output
+predictable: headings (shown as `h5`/`h6`, so an answer never outranks the card
+it sits in), bullet and numbered lists, fenced code, tables, `**bold**`,
+`*italic*`, `` `code` `` and the `[1]` citations. A table needs its `|---|`
+separator row to be read as one, so a pipe in a sentence (`--model lgbm | kmer`)
+stays prose. An item that wraps onto an indented line is joined to the item
+above it. Anything else — images, raw HTML, footnotes — is shown as the plain
+text it is.
+
+**A `[1]` becomes a superscript naming the passage it points at**, as a
+tooltip: "The served forecaster — docs/models.md". A number with no passage
+behind it is the model's slip, so it is shown greyed and is not a reference.
+
+**It is built as React elements and never touches `dangerouslySetInnerHTML`.**
+The answer is text from a language model, which is untrusted input: a model
+that writes `<script>` or `<img onerror=...>` produces visible characters and
+nothing else. A test asserts exactly that.
+
+The floating panel passes `compact`, which tightens the spacing and drops the
+font a little, because it is a phone wide at most.
+
+When no API key is set, the fallback answer is Markdown too: each passage gets a
+`**[n] title** — \`source\`` heading and is then passed through, because a
+passage is already Markdown written in one of this project's documents.
+Rendering it is what makes it readable. A passage cut at 600 characters can end
+inside a code fence, so `_balanced()` closes it; without that the rest of the
+answer would disappear into the block.
+
+## 15. Looking at it in a browser
+
+[`web/scripts/screenshot_pages.mjs`](../web/scripts/screenshot_pages.mjs) opens
+every page at 360, 768 and 1280 px, screenshots it, and reports any element
+whose right edge is past the viewport. Horizontal overflow is the bug worth
+catching: one unwrapped table or one fixed width makes the whole page scroll
+sideways on a phone, and then every page looks broken.
+
+[`web/scripts/shoot_assistant.mjs`](../web/scripts/shoot_assistant.mjs) opens
+the floating panel, asks a question and photographs the answer, which is the
+check the overflow sweep cannot make: whether a formatted answer looks right.
+
+```bash
+# with the backend on :8000 and the dev server on :5173
+cd web
+npm run shots              # all pages, three widths
+npm run shots:assistant    # the floating panel and one answer
+```
+
+Both use a Chrome or Edge already installed (`--channel chrome|msedge`) rather
+than Playwright's own browser download; pass `--download` to use the bundled
+one after `npx playwright install`. Images go to `web/screenshots/`, which
+`.gitignore` excludes: they are for looking at, not for committing.
+
+**What the sweep found on 2026-12-20:** `/assistant` overflowed by 51 px at
+360 px. `components.css` gives every `.btn-sm` `white-space: nowrap` and
+`flex-shrink: 0`, which is right for a toolbar button but means a suggested
+question — a whole sentence — could neither wrap nor shrink, so it pushed the
+page sideways. The `.assistant-suggestion` class overrides both. All 36
+page/width combinations are now clean, with no console errors.

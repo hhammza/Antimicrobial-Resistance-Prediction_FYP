@@ -98,10 +98,24 @@ class WithoutAKey(SimpleTestCase):
         r = ask('which model is served in the backend?')
         self.assertEqual(r.status_code, 200)
         body = r.json()
-        self.assertIn('XAI_API_KEY', body['answer'])
+        # The text says no key is set without naming the variable: the name
+        # still says XAI_ but the provider may be Groq (docs/assistant.md 8).
+        self.assertIn('No API key is set', body['answer'])
         self.assertTrue(body['sources'])
         self.assertIsNone(body['model'])
         self.assertIn('retrieval only', body['written_by'])
+
+    def test_fallback_is_markdown_the_page_can_render(self):
+        # The page renders the answer as Markdown (web/src/components/
+        # AnswerText.tsx): each passage gets a bold heading, and the passage
+        # itself is left as the Markdown it already is.
+        body = ask('which model is served in the backend?').json()
+        self.assertIn('**[1]', body['answer'])
+
+    def test_a_passage_cut_mid_code_block_does_not_swallow_the_rest(self):
+        from api.assistant import _balanced
+        self.assertEqual(_balanced('text ``` cut').count('```'), 2)
+        self.assertEqual(_balanced('```a```').count('```'), 2)
 
     def test_unrelated_question_says_so(self):
         body = ask('what is the capital of Peru').json()

@@ -289,3 +289,6 @@ Data/evolution_curves/*.zip
 # Genomes the demo notebook and amrpredict-lib/examples/demo.py download
 notebooks/*.fna
 amrpredict-lib/examples/*.fna
+
+# Screenshots from scripts/screenshot_pages.mjs: for looking at, not for git
+web/screenshots/

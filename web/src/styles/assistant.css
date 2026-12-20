@@ -173,3 +173,119 @@
     transform: none;
   }
 }
+
+/* ============================================================
+   The formatted answer (components/AnswerText.tsx).
+   The model writes Markdown; these are the few elements the
+   system prompt asks it for. Everything stays small enough to
+   sit inside a card without competing with the card's title.
+   ============================================================ */
+
+.answer-body > :last-child {
+  margin-bottom: 0;
+}
+
+.answer-p {
+  margin-bottom: 0.6rem;
+  overflow-wrap: anywhere;       /* a long file path cannot widen the card */
+}
+
+.answer-heading {
+  margin: 0.9rem 0 0.4rem;
+  font-weight: 650;
+  color: var(--text-1);
+}
+
+.answer-body > .answer-heading:first-child {
+  margin-top: 0;
+}
+
+.answer-list {
+  margin-bottom: 0.6rem;
+  padding-left: 1.3rem;
+}
+
+.answer-list li {
+  margin-bottom: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+.answer-body code {
+  padding: 0.1rem 0.3rem;
+  border-radius: 0.25rem;
+  background: var(--bg-elevated);
+  color: var(--accent3, var(--accent));
+  font-size: 0.875em;
+}
+
+.answer-code {
+  margin-bottom: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  background: var(--bg-elevated);
+  overflow-x: auto;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.answer-code code {
+  padding: 0;
+  background: none;
+  color: var(--text-1);
+}
+
+.answer-table {
+  margin-bottom: 0.6rem;
+  font-size: 0.85rem;
+}
+
+.answer-table th {
+  font-weight: 650;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+/* A citation points at a passage in the list below the answer. */
+.answer-cite {
+  margin-left: 0.1rem;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: help;
+}
+
+/* A number with no passage behind it: shown, but not as a reference. */
+.answer-cite-dead {
+  color: var(--text-3);
+  font-weight: 400;
+  cursor: default;
+}
+
+/* The floating panel is narrower, so everything tightens a little. */
+.answer-body-compact .answer-p,
+.answer-body-compact .answer-list,
+.answer-body-compact .answer-code,
+.answer-body-compact .answer-table {
+  margin-bottom: 0.5rem;
+}
+
+.answer-body-compact .answer-heading {
+  margin: 0.7rem 0 0.3rem;
+  font-size: 0.95rem;
+}
+
+.answer-body-compact .answer-code,
+.answer-body-compact .answer-table {
+  font-size: 0.78rem;
+}
+
+/* A suggested question is a sentence, not a label: it must wrap.
+   components.css gives every .btn-sm `white-space: nowrap; flex-shrink: 0`,
+   which is right for a toolbar button but makes a long suggestion push the
+   whole page sideways on a 360 px screen. */
+.assistant-suggestion {
+  white-space: normal;
+  flex-shrink: 1;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}

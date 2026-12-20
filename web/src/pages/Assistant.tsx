@@ -88,7 +88,7 @@ export default function Assistant() {
           <div className="small text-body-secondary mb-2">Try one of these:</div>
           <div className="d-flex flex-wrap gap-2">
             {SUGGESTIONS.map(s => (
-              <button key={s} className="btn btn-sm btn-outline-primary text-start"
+              <button key={s} className="btn btn-sm btn-outline-primary text-start assistant-suggestion"
                       onClick={() => send(s)} disabled={busy}>
                 {s}
               </button>
