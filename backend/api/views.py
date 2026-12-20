@@ -937,3 +937,51 @@ class ExploreStructureView(View):
             response = HttpResponse(fh.read(), content_type='image/png')
         response['Cache-Control'] = 'public, max-age=86400'
         return response
+
+
+class AssistantView(View):
+    """GET  /api/ask/  what the assistant can answer from, and whether a key is set.
+    POST /api/ask/  {"question": "..."} -> an answer about this project.
+
+    Documentation only: it retrieves passages of this project's own documents
+    and has Grok write the answer from them (api/assistant.py). No trained
+    model is loaded and no prediction is made here, so an answer from this
+    endpoint is never a resistance result."""
+
+    def get(self, request):
+        from api import assistant
+        return JsonResponse(assistant.corpus_status())
+
+    def post(self, request):
+        from api import assistant
+        limited = rate_limited(request, 'ask')
+        if limited:
+            return limited
+        try:
+            payload = json.loads(request.body or b'{}')
+        except ValueError:
+            return json_error('Body must be JSON: {"question": "..."}')
+        if not isinstance(payload, dict):
+            return json_error('Body must be a JSON object: {"question": "..."}')
+        question = assistant.clean_question(payload.get('question'))
+        if not question:
+            return json_error('Ask a question: {"question": "which model is served?"}')
+        try:
+            result = assistant.ask(question)
+        except FileNotFoundError:
+            return json_error('The assistant has no documents to answer from. Build them with '
+                              'python scripts/build_assistant_corpus.py', 503)
+        except assistant.AssistantError as e:
+            # Grok failed, but the retrieval did not: send the passages anyway,
+            # so the page can show what the question matched.
+            try:
+                passages = assistant.retrieve(question)
+            except Exception:                                   # pragma: no cover - index failure
+                passages = []
+            return JsonResponse({'error': e.message,
+                                 'sources': [{'n': n, 'source': p['source'], 'title': p['title'],
+                                              'score': p['score'], 'excerpt': p['text'][:400]}
+                                             for n, p in enumerate(passages, 1)]},
+                                status=e.status)
+        result['question'] = question
+        return JsonResponse(result)

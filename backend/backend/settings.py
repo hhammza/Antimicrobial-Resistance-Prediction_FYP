@@ -85,7 +85,17 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024                 # larger files spo
 # Requests per client IP (per worker process) on the prediction endpoints.
 # RATELIMIT_ENABLE=False switches them off, e.g. for a load test.
 RATELIMIT_ENABLE = os.environ.get('RATELIMIT_ENABLE', 'True') == 'True'
-RATE_LIMITS = {'forecast': '60/m', 'predict': '10/m', 'timeline': '10/m', 'batch': '5/m', 'export': '30/m'}
+RATE_LIMITS = {'forecast': '60/m', 'predict': '10/m', 'timeline': '10/m', 'batch': '5/m',
+               'export': '30/m', 'ask': '10/m'}
+
+# Project assistant (/api/ask/, api/assistant.py): retrieval over the project's
+# own documents, with Grok (xAI) writing the answer from what was retrieved.
+# The key is read from the environment at call time and is never logged or
+# returned by the API. With no key the endpoint still answers, with the
+# matching passages themselves, so a demo needs no account.
+#   XAI_API_KEY   the key from console.x.ai; unset disables generation only
+#   XAI_MODEL     model id, default grok-4.3
+#   XAI_BASE_URL  API root, default https://api.x.ai/v1
 
 # Batch CSV upload on /forecast (POST /api/forecast/batch/).
 BATCH_MAX_ROWS = 10_000

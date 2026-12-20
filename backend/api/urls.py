@@ -15,6 +15,9 @@ urlpatterns = [
     path('genome/<str:genome_id>/', views.GenomeLookupView.as_view(), name='genome-lookup'),
     path('train/', views.TrainModelView.as_view(), name='train'),
     path('models/', views.ModelReportView.as_view(), name='models'),
+    # Project assistant (RAG over the project's documents, api/assistant.py).
+    # GET: what it can answer from. POST {"question": "..."}: the answer.
+    path('ask/', views.AssistantView.as_view(), name='ask'),
     path('genes/', views.GeneReportView.as_view(), name='genes'),
     path('genes/matrix.csv', views.GeneMatrixCSVView.as_view(), name='gene-matrix-csv'),
     path('genes/info.csv', views.GeneInfoCSVView.as_view(), name='gene-info-csv'),
