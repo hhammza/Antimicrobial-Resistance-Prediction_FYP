@@ -1,0 +1,42 @@
+{
+  "run": "complete",
+  "search_rows": 1045532,
+  "training_rows": 5231402,
+  "lab_test_rows": 129633,
+  "top_model": "XGBoost",
+  "tied_with_top": [],
+  "best_deep_learning": "MLP",
+  "chosen_settings": {
+    "LightGBM": "learning rate 0.1, leaves 63",
+    "XGBoost": "learning rate 0.02, depth 10",
+    "CatBoost": "learning rate 0.2, depth 8",
+    "Logistic regression": "C 1",
+    "Random forest": "max depth 24",
+    "MLP": "learning rate 0.003",
+    "CNN": "learning rate 0.001",
+    "FT-Transformer": "learning rate 0.001",
+    "MLP, laboratory rows only (no transfer)": "learning rate 0.003",
+    "MLP, pre-trained and fine-tuned (transfer learning)": "learning rate 0.001"
+  },
+  "kept": {
+    "LightGBM": "tuned model",
+    "XGBoost": "tuned model",
+    "CatBoost": "tuned model",
+    "Logistic regression": "notebook 07 model",
+    "Random forest": "tuned model",
+    "MLP": "notebook 07 model",
+    "CNN": "tuned model",
+    "FT-Transformer": "notebook 07 model",
+    "MLP, laboratory rows only (no transfer)": "tuned model",
+    "MLP, pre-trained and fine-tuned (transfer learning)": "tuned model"
+  },
+  "top_minus_served_lightgbm": {
+    "diff": 0.0027087333160479288,
+    "ci": [
+      0.0024373635633931994,
+      0.0029857638510949166
+    ],
+    "p_no_gain": 0.0,
+    "n_boot": 500
+  }
+}
