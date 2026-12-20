@@ -91,12 +91,22 @@ and no code that parses a file, so **every value must be a real environment
 variable**.
 
 **Required. The service will not start without them**, because `settings.py`
-raises `ImproperlyConfigured` when `DEBUG` is off and either is missing.
+raises `ImproperlyConfigured` when `DEBUG` is off and either is missing. (On
+Render, `ALLOWED_HOSTS` is satisfied by the platform's own
+`RENDER_EXTERNAL_HOSTNAME`, so only `SECRET_KEY` is truly required there.)
+
+> **If every URL answers a bare `Bad Request (400)`**, that is Django's
+> `DisallowedHost`, not a crash: the service is healthy and the Host header is
+> not in `ALLOWED_HOSTS`. The usual cause is pasting the value with its scheme
+> (`https://host`), which can never match, because Django compares against the
+> Host header and that carries no scheme. `settings.py` now strips a scheme, a
+> path and a trailing slash from each entry, so the mistake no longer bites;
+> `backend/tests/test_allowed_hosts.py` keeps it that way.
 
 | Variable | Value |
 |---|---|
 | `SECRET_KEY` | let Render generate it (`generateValue: true` in `render.yaml`) |
-| `ALLOWED_HOSTS` | the service's own host, e.g. `amr-api.onrender.com`. No scheme, comma-separated for several |
+| `ALLOWED_HOSTS` | the service's own host, e.g. `amr-api.onrender.com`. Comma-separated for several. **On Render you can leave it out**: `settings.py` reads Render's own `RENDER_EXTERNAL_HOSTNAME` and adds it |
 
 **Required for the website to work.** The API is healthy without it, but every
 page fails in the browser.

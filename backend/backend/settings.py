@@ -24,11 +24,31 @@ if not SECRET_KEY:
     from django.core.management.utils import get_random_secret_key
     SECRET_KEY = get_random_secret_key()
 
-# Comma-separated host names this API answers to, e.g. the Railway domain.
+# Comma-separated host names this API answers to, e.g. the Render domain.
 # With DEBUG on and none set, Django allows localhost, 127.0.0.1 and [::1].
-ALLOWED_HOSTS = env_list('ALLOWED_HOSTS')
+#
+# A host written with its scheme ("https://x.onrender.com") never matches,
+# because Django compares against the Host header, which carries none. That
+# mistake shows only as a bare "Bad Request (400)" on every URL, so the scheme,
+# any path and a trailing slash are stripped here rather than left to bite.
+def _hostname(value):
+    value = value.split('//')[-1]          # drop a scheme if one was pasted
+    return value.split('/')[0].strip()     # and any path or trailing slash
+
+
+ALLOWED_HOSTS = [h for h in (_hostname(v) for v in env_list('ALLOWED_HOSTS')) if h]
+
+# Render names the service's own host in the environment, so a deployment
+# there needs no ALLOWED_HOSTS at all and cannot be broken by a typo in one.
+# https://render.com/docs/environment-variables
+_render_host = _hostname(os.environ.get('RENDER_EXTERNAL_HOSTNAME', ''))
+if _render_host and _render_host not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(_render_host)
+
 if not ALLOWED_HOSTS and not DEBUG:
-    raise ImproperlyConfigured('ALLOWED_HOSTS must be set when DEBUG is False.')
+    raise ImproperlyConfigured(
+        'ALLOWED_HOSTS must be set when DEBUG is False: the host names this '
+        'API answers to, comma-separated, without a scheme.')
 
 # Token for /api/reload/, sent as the X-Admin-Token header. (/api/train/ was
 # removed on 2026-12-20; retraining is command-line only.)
