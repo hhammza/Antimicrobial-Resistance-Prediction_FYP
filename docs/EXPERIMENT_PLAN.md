@@ -55,7 +55,7 @@ That is **17× the ~90,000 rows the shipped model was trained on** - `train_mode
 caps itself at 500 files ([line 55](../backend/train_models.py#L55)), so it has only ever
 seen a seventh of the export.
 
-### 1.2 Target encodings leak into the test set 🔴
+### 1.2 Target encodings leak into the test set ✅ fixed 2026-12-20
 
 In [train_models.py:186-209](../backend/train_models.py#L186-L209) the three resistance-rate features are computed on the **whole** dataframe, and only then is the test set split off:
 
@@ -99,7 +99,19 @@ def oof_target_encode(df_tr, df_te, keys, target, global_mean, min_count=3, n_sp
 
 Fix it anyway, it costs nothing and removes the objection entirely, but do not claim a large correction that the data does not support. See [experiments/RESULTS.md](../experiments/RESULTS.md).
 
-### 1.3 Rows from one genome land on both sides of the split 🟠
+**Fixed in `backend/train_models.py` on 2026-12-20**, together with §1.3: the
+split happens first and is grouped on `Genome ID`, the three rate features are
+then fitted out of fold on the training rows and from the full training set for
+the test rows, and the maps saved for inference come from the training set
+alone. The experiments harness was already doing this; only the in-app trainer
+was not.
+
+Measured on the same 250-file sample (76,347 rows, 18,688 genomes) before and
+after: **0.7192 leaky, 0.7180 fixed, a difference of 0.0012** — the same order
+as the 0.002 above, from a completely separate run. The fix is the right thing
+to do and it is not a correction worth boasting about.
+
+### 1.3 Rows from one genome land on both sides of the split ✅ fixed 2026-12-20
 
 Cleaning deduplicates on `(Genome ID, Antibiotic)`, so one genome contributes one row per antibiotic tested. A random row-level split puts *the same genome* in train and test. The model can memorise a genome instead of learning resistance.
 

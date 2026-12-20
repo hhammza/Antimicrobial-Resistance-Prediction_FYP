@@ -237,23 +237,96 @@ def train_lgbm(data_dir, model_dir, max_files=None):
         if feat not in df.columns:
             df[feat] = 0 if feat not in ['Antibiotic', 'drug_class', 'genus', 'species', 'mic_sign'] else 'unknown'
 
-    global_mean = df[TARGET].mean()
-    print(f"[LightGBM] Global resistance rate: {global_mean:.4f}")
+    # Split first, grouped by genome; then encode. Two leaks used to live here,
+    # both recorded as blockers in docs/EXPERIMENT_PLAN.md:
+    #
+    #   §1.2  the three resistance-rate features were averaged over the whole
+    #         dataframe before the split, so every test row carried a feature
+    #         computed partly from its own label.
+    #   §1.3  the split was a random row split. Cleaning keeps one row per
+    #         (Genome ID, Antibiotic), so a genome contributes many rows and
+    #         landed on both sides: the model could score by recognising a
+    #         genome rather than by learning resistance.
+    #
+    # Together they inflated the reported AUC. The method below is the one the
+    # served model was trained with: experiments/lib/splits.py (grouped) and
+    # experiments/lib/encoders.py (mode 'oof'). It is written out again here
+    # instead of imported, because .dockerignore keeps experiments/ out of the
+    # backend image and this file has to run inside it.
+    from sklearn.model_selection import GroupShuffleSplit, GroupKFold
 
-    # Target encoding
-    ab_rate = df.groupby('Antibiotic')[TARGET].mean()
-    taxon_ab = df.groupby(['Taxon ID', 'Antibiotic'])[TARGET].agg(['sum', 'count'])
-    taxon_ab = taxon_ab[taxon_ab['count'] >= 3].assign(rate=lambda x: x['sum']/x['count'])['rate'].reset_index()
+    df = df.reset_index(drop=True)
+    if 'Genome ID' in df.columns:
+        groups = df['Genome ID'].astype(str)
+    else:
+        # No genome column: every row is its own group, which is the old
+        # row-level split. Say so rather than report a number built that way.
+        print('[LightGBM] WARNING: no Genome ID column, falling back to a row split; '
+              'the test AUC will be optimistic.')
+        groups = pd.Series(df.index.astype(str))
+
+    outer = GroupShuffleSplit(n_splits=1, test_size=0.20, random_state=42)
+    train_pos, test_pos = next(outer.split(df, groups=groups))
+    inner = GroupShuffleSplit(n_splits=1, test_size=0.15, random_state=42)
+    fit_rel, val_rel = next(inner.split(df.iloc[train_pos], groups=groups.iloc[train_pos]))
+    fit_pos, val_pos = train_pos[fit_rel], train_pos[val_rel]
+
+    shared = len(set(groups.iloc[train_pos]) & set(groups.iloc[test_pos]))
+    print(f"[LightGBM] Split by genome: train {len(train_pos):,} rows, test {len(test_pos):,} rows, "
+          f"{groups.nunique():,} genomes, {shared} genome(s) on both sides")
+
+    # The rate features, fitted on training rows only.
+    RATE_SPECS = [
+        (['Antibiotic'], 'ab_resistance_rate', 1),
+        (['Taxon ID', 'Antibiotic'], 'taxon_ab_resistance_rate', 3),
+        (['genus', 'Antibiotic'], 'genus_ab_resistance_rate', 3),
+    ]
+
+    def _rate_map(frame, keys, min_count):
+        agg = frame.groupby(keys, observed=True)[TARGET].agg(['sum', 'count'])
+        agg = agg[agg['count'] >= min_count]
+        return (agg['sum'] / agg['count']).rename('rate')
+
+    def _apply_map(frame, keys, rate, fallback):
+        if rate.empty:
+            return np.full(len(frame), fallback)
+        return frame[keys].join(rate, on=keys)['rate'].fillna(fallback).to_numpy()
+
+    global_mean = float(df.iloc[train_pos][TARGET].mean())
+    print(f"[LightGBM] Global resistance rate (training rows): {global_mean:.4f}")
+
+    train_frame = df.iloc[train_pos]
+    train_groups = groups.iloc[train_pos]
+    n_folds = max(2, min(5, train_groups.nunique()))
+    folds = list(GroupKFold(n_splits=n_folds).split(train_frame, groups=train_groups))
+    full_maps = {}
+
+    for keys, name, min_count in RATE_SPECS:
+        values = np.full(len(df), np.nan)
+        # Training rows: encoded from the other folds, never from their own.
+        for fit_fold, enc_fold in folds:
+            rate = _rate_map(train_frame.iloc[fit_fold], keys, min_count)
+            values[train_pos[enc_fold]] = _apply_map(train_frame.iloc[enc_fold], keys, rate, global_mean)
+        # Test rows: encoded from the whole training set, which never saw them.
+        full_rate = _rate_map(train_frame, keys, min_count)
+        values[test_pos] = _apply_map(df.iloc[test_pos], keys, full_rate, global_mean)
+        df[name] = np.where(np.isnan(values), global_mean, values)
+        full_maps[name] = full_rate
+
+    # A narrower grouping with too few observations falls back to the broader
+    # rate rather than the global mean, as lgbm_predictor.py does at inference.
+    for name in ('taxon_ab_resistance_rate', 'genus_ab_resistance_rate'):
+        df[name] = df[name].where(df[name] != global_mean, df['ab_resistance_rate'])
+
+    # Saved for inference, in the shapes lgbm_predictor.py expects: a Series
+    # keyed by antibiotic, and two frames of (key, key, rate). Training rows
+    # only, so the artifact matches the model that was measured.
+    ab_rate = full_maps['ab_resistance_rate'].rename(TARGET)
+    ab_rate.index = ab_rate.index.get_level_values(0) if ab_rate.index.nlevels > 1 else ab_rate.index
+    taxon_ab = full_maps['taxon_ab_resistance_rate'].reset_index()
     taxon_ab.columns = ['Taxon ID', 'Antibiotic', 'taxon_ab_resistance_rate']
-    genus_ab = df.groupby(['genus', 'Antibiotic'])[TARGET].agg(['sum', 'count'])
-    genus_ab = genus_ab[genus_ab['count'] >= 3].assign(rate=lambda x: x['sum']/x['count'])['rate'].reset_index()
+    genus_ab = full_maps['genus_ab_resistance_rate'].reset_index()
     genus_ab.columns = ['genus', 'Antibiotic', 'genus_ab_resistance_rate']
-
-    df['ab_resistance_rate'] = df['Antibiotic'].map(ab_rate).fillna(global_mean)
-    df = df.merge(taxon_ab, on=['Taxon ID', 'Antibiotic'], how='left')
-    df['taxon_ab_resistance_rate'] = df.get('taxon_ab_resistance_rate', pd.Series(global_mean, index=df.index)).fillna(df['ab_resistance_rate'])
-    df = df.merge(genus_ab, on=['genus', 'Antibiotic'], how='left')
-    df['genus_ab_resistance_rate'] = df.get('genus_ab_resistance_rate', pd.Series(global_mean, index=df.index)).fillna(df['ab_resistance_rate'])
 
     FINAL_FEATURES = BASE_FEATURES + ['ab_resistance_rate', 'taxon_ab_resistance_rate', 'genus_ab_resistance_rate']
     CAT_FEATURES = ['Antibiotic', 'drug_class', 'genus', 'species', 'mic_sign']
@@ -264,9 +337,10 @@ def train_lgbm(data_dir, model_dir, max_files=None):
     X = df[FINAL_FEATURES]
     y = df[TARGET]
 
-    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.20, stratify=y, random_state=42)
-
-    X_tr, X_val, y_tr, y_val = train_test_split(X_train, y_train, test_size=0.15, stratify=y_train, random_state=42)
+    X_train, y_train = X.iloc[train_pos], y.iloc[train_pos]
+    X_test, y_test = X.iloc[test_pos], y.iloc[test_pos]
+    X_tr, y_tr = X.iloc[fit_pos], y.iloc[fit_pos]
+    X_val, y_val = X.iloc[val_pos], y.iloc[val_pos]
 
     lgb_train = lgb.Dataset(X_tr, label=y_tr, categorical_feature=CAT_FEATURES)
     lgb_val = lgb.Dataset(X_val, label=y_val, categorical_feature=CAT_FEATURES, reference=lgb_train)
