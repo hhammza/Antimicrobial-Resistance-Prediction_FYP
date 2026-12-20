@@ -1,0 +1,35 @@
+# Render blueprint for the Django API (https://render.com/docs/blueprint-spec).
+#
+# Deliberately the Python runtime, NOT backend/Dockerfile: that image installs
+# conda and AMRFinderPlus and runs to several GB, which the free plan cannot
+# build. Without AMRFinderPlus the gene model reports itself unavailable and
+# /predict is served by the k-mer model, exactly as it is on a developer laptop.
+#
+# The free plan gives 0.1 CPU and 512 MB and sleeps after 15 minutes idle, so
+# the first request after a quiet spell takes about a minute. One worker only:
+# the API is 185 MB with every model loaded, so two would not fit in 512 MB.
+#
+# The four secrets are marked sync:false, which means Render asks for them in
+# the dashboard and keeps them out of this file and out of git.
+services:
+  - type: web
+    name: amr-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn backend.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120
+    healthCheckPath: /api/health/
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12"
+      - key: SECRET_KEY            # Django signing key; Render generates one
+        generateValue: true
+      - key: ALLOWED_HOSTS         # this service's own host, e.g. amr-api.onrender.com
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS  # the Vercel site, e.g. https://amr-web.vercel.app
+        sync: false
+      - key: ADMIN_TOKEN           # guards /api/train/ and /api/reload/
+        generateValue: true
+      - key: XAI_API_KEY           # the assistant; unset = it answers from the documents
+        sync: false
