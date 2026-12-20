@@ -34,6 +34,10 @@ const tooBig = (genome: { file: File } | { text: string }) =>
 /** The agreed sample response (progress/formats/), for /timeline/sample on a dev run. */
 async function loadSample(): Promise<SimResult | null> {
   if (!import.meta.env.DEV) return null;
+  // @ts-ignore  progress/formats/ is outside web/, which is the deploy root on
+  // Vercel, so tsc cannot resolve this path there and the build fails. The
+  // call is unreachable unless DEV, and Vite drops the branch from a build,
+  // so the file is never needed outside a development run.
   const mod = await import('../../../progress/formats/timeline_response.sample.json');
   const { _comment, ml_forecast, ...result } = mod.default as unknown as SimResult & { _comment?: string; ml_forecast?: unknown };
   void _comment; void ml_forecast;

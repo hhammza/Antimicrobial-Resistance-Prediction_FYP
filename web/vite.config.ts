@@ -34,6 +34,19 @@ export default defineConfig({
     // progress/formats/ on a development run; a build leaves them out
     fs: { allow: ['.', '../progress/formats'] },
   },
+  build: {
+    rollupOptions: {
+      // progress/formats/ holds the response shapes Ali, Hamza and Suleman
+      // agreed between them, and is deliberately not duplicated inside web/.
+      // /predict/sample and /timeline/sample read it on a development run and
+      // return null otherwise, but Rollup resolves a dynamic import before it
+      // can see that the branch is dead. On Vercel the deploy root is web/, so
+      // the folder is not uploaded at all and the build failed on it
+      // (2026-12-20). Marking it external leaves the import unresolved, and
+      // dead-code elimination then drops it from the bundle.
+      external: [/progress[\\/]formats[\\/]/],
+    },
+  },
   test: {
     environment: 'jsdom',
     globals: true,
