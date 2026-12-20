@@ -12,6 +12,7 @@ The detailed guides for the AMR Intelligence Platform. The top-level [README](..
 | [The prediction engines](models.md) | The five trained models (forecaster, gene and k-mer genome models, timeline ML model, RL agent) and the simulation: inputs, outputs, results |
 | [Data and training](data-and-training.md) | BV-BRC data, cleaning, the production trainer, the experiment harness, and the notebooks the models came from |
 | [The amrpredict library](library.md) | The pip-installable package and its command line |
+| [The project assistant](assistant.md) | The /assistant page and `/api/ask/`: BM25 retrieval over this project's own documents, with Grok writing the answer from what it found. Not a model: it never predicts |
 | [The web application](frontend.md) | Every page, downloads and batch upload, the report pages, the genes page and the Resistance Explorer |
 | [Running and deployment](running-and-deployment.md) | `./start.sh` and `start.bat`, training, CI, Docker and Railway |
 | [Results](results.md) | Every headline number and the run or script it comes from |

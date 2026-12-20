@@ -10,12 +10,35 @@ Baseline is commit **`52ae361`** *(Add amrpredict library and macOS launcher, 20
 |---|---|---|
 | [README.md](README.md) | The short overview: what the platform does, results, quick start, layout, team | Created, revised, then shortened 2026-11-14 |
 | [docs/README.md](docs/README.md) | Index of the detailed guides in `docs/` (overview, architecture, engines, data and training, web app, library, running, results, issues, glossary) | Created 2026-11-14 from the README's sections 0 to 13 |
+| [docs/assistant.md](docs/assistant.md) | The project assistant: BM25 retrieval over this repository's documents with Grok writing the answer, the `/api/ask/` endpoint and the `/assistant` page | Created 2026-12-20 |
 | [EXPERIMENT_PLAN.md](docs/EXPERIMENT_PLAN.md) | Staged plan for model experiments | Created, then corrected against measurements |
 | [experiments/HANDBOOK.md](experiments/HANDBOOK.md) | Full reference for the training setup | Created, then revised |
 | [experiments/README.md](experiments/README.md) | Usage card for the harness | Created, then revised |
 | [experiments/RESULTS.md](experiments/RESULTS.md) | Generated comparison table | Regenerated after every run |
 | [progress/formats/README.md](progress/formats/README.md) | Data handed between Ali, Hamza and Suleman | Created 2026-09-25, extended 2026-09-26 |
 | [PROJECT_DOCUMENTATION.md](docs/PROJECT_DOCUMENTATION.md) | The original long reference | **Unchanged**. Superseding facts are recorded in [README.md](README.md) instead |
+
+---
+
+## Project assistant: ask the project about itself (2026-12-20, Hamza)
+
+A new page, `/assistant`, and a new endpoint, `POST /api/ask/`, answer questions about this project from the project's own documents. Retrieval-augmented generation in two steps: a BM25 index over about 600 passages of this repository's documentation and results picks the six best passages, then Grok (xAI) writes an answer from those passages and nothing else, and the page shows them underneath so every claim can be checked against a file here.
+
+It is not a sixth model and is labelled as such on the page: it never loads a trained model, never reads `Data/`, and cannot predict resistance. A test enforces that the module never touches the model registry. With no `XAI_API_KEY` set the endpoint still answers, with the matching documentation itself, so the site works in a demo with no account; when the quota runs out the passages still come back under the error. A question the documents do not cover is refused before any request is made, by an idf-weighted coverage test in which a word the project has never used counts at the highest weight.
+
+Plurals are folded onto singulars on both sides of that test, because the documents and the question do not have to agree on number: the documents write "hyperparameters", a fair question writes "hyperparameter", and without the fold that word is unknown, counts at the highest weight, and the question is turned away. No metric is ever folded (a word containing a digit is left alone), and nor are the singulars that merely look plural ("bias", "status", "analysis").
+
+| File | Change |
+|---|---|
+| `backend/api/assistant.py` | New. Loads the passages, builds a BM25 index on first use (no extra dependency, 0.16 s for 600 passages), ranks them, caps passages per document, refuses off-topic questions, and calls Grok with a prompt that forbids anything not in the passages. Turns every API failure into a message for the page; the key never appears in one |
+| `scripts/build_assistant_corpus.py` | New. Splits `README.md`, `CHANGES.md`, `docs/`, `docs/report/`, `notebooks/README.md`, the library docs and `web/README.md` at their headings, and turns the comparison CSVs and the served models' `metrics.json` into passages. A results table also gets a lead sentence generated from its own numbers ("the best model in this table is XGBoost, lab AUC 0.9108"), because a grid of figures shares no words with "which model is best", and a table too wide for one passage is split by columns so BM25's length penalty does not sink it below prose that merely mentions the models. Writes `backend/api/assistant_corpus.json` |
+| `backend/api/assistant_corpus.json` | New, generated. Inside `backend/` because the deployed image is the backend only (`.dockerignore` keeps `docs/` out) |
+| `backend/api/views.py`, `urls.py` | `AssistantView`: `GET /api/ask/` reports what can be answered and whether a key is set; `POST` answers a question. On a Grok failure it returns the retrieved passages with the error |
+| `backend/backend/settings.py` | `RATE_LIMITS['ask'] = '10/m'`, and the three `XAI_*` variables documented. No key is stored in the repository |
+| `web/src/pages/Assistant.tsx`, `App.tsx`, `components/Navbar.tsx` | The page: a banner saying it is not one of the models, a status line, five suggested questions, one card per question, and a collapsible source list with each passage's heading path, file and match percentage |
+| `web/src/lib/api.ts` | `ApiError` carries the parsed error body, so a page can show what the backend returned with the message |
+| `backend/tests/test_assistant.py` | New, 19 tests, no network: status, retrieval and its three filters, the plural fold, the no-key path, a stubbed Grok (sources shown are exactly what the model was given; a failure still returns passages), bad input, and that no model is touched |
+| `docs/assistant.md`, `docs/README.md`, `docs/running-and-deployment.md` | How it works end to end, the BM25 formula and why not embeddings, the API, the configuration, the costs, and the deployment note |
 
 ---
 

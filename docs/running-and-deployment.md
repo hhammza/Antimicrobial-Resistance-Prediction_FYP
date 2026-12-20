@@ -74,7 +74,9 @@ AMRFinderPlus's database is pinned to **2026-08-07.1**, the version the gene mod
 | Start | `gunicorn backend.wsgi:application --workers 2 --timeout 120` | `gunicorn app:app --workers 2 --timeout 120` |
 | Health check | `/api/health/` | `/` |
 | Required env vars | `SECRET_KEY`, `ALLOWED_HOSTS` (its Railway domain, plus `healthcheck.railway.app` for the health check), `ADMIN_TOKEN` | `BACKEND_URL` |
-| Optional env vars | `CORS_ALLOWED_ORIGINS` (not needed for the Flask site, whose browser never calls the API; **needed** for the React site in `web/`, set to its address), `RATELIMIT_ENABLE=False` | `PORT` (Railway sets it), `LIB_VERSION`, `SECRET_KEY` (unused: no sessions) |
+| Optional env vars | `CORS_ALLOWED_ORIGINS` (not needed for the Flask site, whose browser never calls the API; **needed** for the React site in `web/`, set to its address), `RATELIMIT_ENABLE=False`, `XAI_API_KEY` / `XAI_MODEL` / `XAI_BASE_URL` (the project assistant, [assistant.md](assistant.md); with no key `/api/ask/` still answers with the matching documentation) | `PORT` (Railway sets it), `LIB_VERSION`, `SECRET_KEY` (unused: no sessions) |
+
+The assistant's passages travel inside the image (`backend/api/assistant_corpus.json`), because `.dockerignore` keeps `docs/` out; rebuild them with `python scripts/build_assistant_corpus.py` and commit the result whenever the documents change.
 
 Leave `DEBUG` unset in production. Without `SECRET_KEY` or `ALLOWED_HOSTS` the backend refuses to start and says which is missing. Generate a key with `python -c "import secrets; print(secrets.token_urlsafe(50))"`.
 
