@@ -15,9 +15,14 @@ export const DEFAULT_TIMEOUT_S = 30;
 
 export class ApiError extends Error {
   status: number;
-  constructor(message: string, status: number) {
+  /* The parsed error body, when there was one. /api/ask/ returns the passages
+     it retrieved even when the answer could not be written, and the page shows
+     them under the message. */
+  body?: unknown;
+  constructor(message: string, status: number, body?: unknown) {
     super(message);
     this.status = status;
+    this.body = body;
   }
 }
 
@@ -65,7 +70,8 @@ async function request<T>(method: string, path: string, body: BodyInit | undefin
   }
   if (!r.ok) {
     const err = (data as { error?: unknown }).error;
-    throw new ApiError(typeof err === 'string' ? err : `Backend returned HTTP ${r.status}`, r.status);
+    throw new ApiError(typeof err === 'string' ? err : `Backend returned HTTP ${r.status}`,
+                       r.status, data);
   }
   return data as T;
 }

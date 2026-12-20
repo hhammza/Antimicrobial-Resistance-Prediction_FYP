@@ -101,6 +101,10 @@ export default function Navbar() {
               <Link className={'nav-link' + on('/library')} to="/library"><BioIcon icon="bi-box-seam" className="me-1" />Library</Link>
             </li>
             <li className="nav-item">
+              {/* Documentation assistant, not a model: the page says so too. */}
+              <Link className={'nav-link' + on('/assistant')} to="/assistant"><i className="bi bi-chat-dots me-1"></i>Assistant</Link>
+            </li>
+            <li className="nav-item">
               <Link className={'nav-link' + on('/about')} to="/about"><i className="bi bi-info-circle me-1"></i>About</Link>
             </li>
             <li className="nav-item ms-lg-2">

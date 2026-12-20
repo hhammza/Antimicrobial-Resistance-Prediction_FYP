@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router';
 import Layout from './components/Layout';
 import About from './pages/About';
+import Assistant from './pages/Assistant';
 import Compare from './pages/Compare';
 import Datasets from './pages/Datasets';
 import Explore, { ExploreRedirect } from './pages/Explore';
@@ -32,6 +33,7 @@ export default function App() {
         <Route path="/datasets" element={<Datasets />} />
         <Route path="/genes" element={<Genes />} />
         <Route path="/library" element={<Library />} />
+        <Route path="/assistant" element={<Assistant />} />
         <Route path="/about" element={<About />} />
         <Route path="/train" element={<Train />} />
         <Route path="*" element={<NotFound />} />
