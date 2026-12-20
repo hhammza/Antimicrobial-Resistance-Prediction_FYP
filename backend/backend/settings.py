@@ -94,10 +94,23 @@ USE_TZ = True
 STATIC_URL = 'static/'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# Browsers never call this API directly: the Flask frontend calls it from
-# its server. So no cross-origin access is needed; list origins here only if a
-# page ever fetches the API from the browser.
-CORS_ALLOWED_ORIGINS = env_list('CORS_ALLOWED_ORIGINS')
+# The React site in web/ fetches this API from the browser, so its address
+# must be listed here. (The Flask frontend calls the API from its own server
+# and needs no entry.)
+#
+# An origin is scheme + host + optional port and nothing else. django-cors-
+# headers compares the browser's Origin header literally, so a trailing slash
+# matches nothing, and the only symptom is a CORS error in the browser console
+# while curl reports a perfectly healthy 200. The slash is dropped here; a
+# missing scheme is left alone, because unlike ALLOWED_HOSTS an origin without
+# one is wrong in a way this cannot guess (http or https?).
+CORS_ALLOWED_ORIGINS = [o.rstrip('/') for o in env_list('CORS_ALLOWED_ORIGINS')]
+
+_schemeless = [o for o in CORS_ALLOWED_ORIGINS if '//' not in o]
+if _schemeless and not DEBUG:
+    raise ImproperlyConfigured(
+        f'CORS_ALLOWED_ORIGINS needs a scheme on each entry: {_schemeless}. '
+        'Write https://site.vercel.app, not site.vercel.app.')
 
 # Uploads. A FASTA over MAX_FASTA_BYTES is refused with 413 before it is read.
 MAX_FASTA_BYTES = 20 * 1024 * 1024

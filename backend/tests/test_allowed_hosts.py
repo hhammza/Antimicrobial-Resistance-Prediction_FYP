@@ -83,3 +83,54 @@ class AllowedHosts(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+READ_CORS = (
+    'import json, django.conf;'
+    'print(json.dumps(django.conf.settings.CORS_ALLOWED_ORIGINS))'
+)
+
+
+def cors_origins(value):
+    """CORS_ALLOWED_ORIGINS as a fresh Django process computes it."""
+    child = dict(os.environ)
+    for key in ('ALLOWED_HOSTS', 'RENDER_EXTERNAL_HOSTNAME', 'DEBUG'):
+        child.pop(key, None)
+    child.update(CORS_ALLOWED_ORIGINS=value, ALLOWED_HOSTS='a.com',
+                 DJANGO_SETTINGS_MODULE='backend.settings',
+                 SECRET_KEY='test-only', PYTHONPATH=str(BACKEND))
+    out = subprocess.run([sys.executable, '-c', READ_CORS], env=child,
+                         capture_output=True, text=True, cwd=str(BACKEND))
+    if out.returncode:
+        raise AssertionError(out.stderr.strip().splitlines()[-1] if out.stderr
+                             else 'settings failed to load')
+    return json.loads(out.stdout.strip().splitlines()[-1])
+
+
+class CorsOrigins(unittest.TestCase):
+    """An origin is scheme + host + port. django-cors-headers compares the
+    browser's Origin header literally, so a trailing slash matches nothing and
+    the API still answers curl with 200: the failure is visible only in a
+    browser console."""
+
+    def test_a_correct_origin_is_kept(self):
+        self.assertEqual(cors_origins('https://a.vercel.app'),
+                         ['https://a.vercel.app'])
+
+    def test_a_trailing_slash_is_dropped(self):
+        self.assertEqual(cors_origins('https://a.vercel.app/'),
+                         ['https://a.vercel.app'])
+
+    def test_several_origins_are_cleaned_one_by_one(self):
+        self.assertEqual(cors_origins('https://a.vercel.app/, http://localhost:5173'),
+                         ['https://a.vercel.app', 'http://localhost:5173'])
+
+    def test_an_origin_with_no_scheme_is_refused_loudly(self):
+        # Silently ignoring it would look exactly like forgetting to set it.
+        with self.assertRaises(AssertionError) as caught:
+            cors_origins('a.vercel.app')
+        self.assertIn('needs a scheme', str(caught.exception))
+
+    def test_none_set_is_allowed(self):
+        # The Flask frontend calls the API from its server, not the browser.
+        self.assertEqual(cors_origins(''), [])

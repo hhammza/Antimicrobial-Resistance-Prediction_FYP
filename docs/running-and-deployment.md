@@ -113,7 +113,14 @@ page fails in the browser.
 
 | Variable | Value |
 |---|---|
-| `CORS_ALLOWED_ORIGINS` | the Vercel address, e.g. `https://amr-web.vercel.app`. **With** the scheme, **no** trailing slash |
+| `CORS_ALLOWED_ORIGINS` | the Vercel address, e.g. `https://amr-intelligence-platform.vercel.app`. **With** the scheme; a trailing slash is dropped for you, a missing scheme is refused at startup |
+
+> **If the API answers `curl` with 200 but every page shows a connection
+> error**, this is the setting. django-cors-headers compares the browser's
+> `Origin` header literally, so the API stays perfectly healthy while the
+> browser refuses to hand the response to the page. Check for
+> `Access-Control-Allow-Origin` in the reply:
+> `curl -i -H "Origin: https://<your-site>.vercel.app" https://<api>/api/health/`
 
 Set it after Vercel gives you the URL; see the deployment order below.
 
