@@ -13,7 +13,6 @@ import Models from './pages/Models';
 import NotFound from './pages/NotFound';
 import Predict from './pages/Predict';
 import Timeline from './pages/Timeline';
-import Train from './pages/Train';
 
 /* Every page of the Flask site (frontend/app.py), in the order of its navbar. */
 export default function App() {
@@ -35,7 +34,6 @@ export default function App() {
         <Route path="/library" element={<Library />} />
         <Route path="/assistant" element={<Assistant />} />
         <Route path="/about" element={<About />} />
-        <Route path="/train" element={<Train />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

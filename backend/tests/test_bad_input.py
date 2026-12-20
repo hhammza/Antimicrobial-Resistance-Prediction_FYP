@@ -86,11 +86,6 @@ class BadInput(unittest.TestCase):
     def test_timeline_needs_an_organism_or_a_genome(self):
         self.assert_400(post('/api/timeline/', {'antibiotic': 'ampicillin'}), 'genus or a genome')
 
-    def test_train_malformed_json(self):
-        r = Client().post('/api/train/', data='{', content_type='application/json',
-                          HTTP_X_ADMIN_TOKEN=django_setup.TOKEN)
-        self.assert_400(r, 'not valid JSON')
-
     # ── good input still works ───────────────────────────────────
     def test_good_input_unchanged(self):
         r = post('/api/forecast/', {'antibiotic': 'ciprofloxacin', 'taxon_id': '562', 'mic_value': '4',

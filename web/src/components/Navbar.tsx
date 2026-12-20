@@ -107,9 +107,6 @@ export default function Navbar() {
             <li className="nav-item">
               <Link className={'nav-link' + on('/about')} to="/about"><i className="bi bi-info-circle me-1"></i>About</Link>
             </li>
-            <li className="nav-item ms-lg-2">
-              <Link className={'nav-link nav-train' + on('/train')} to="/train"><i className="bi bi-play-circle me-1"></i>Train</Link>
-            </li>
             <li className="nav-item ms-lg-1 d-flex align-items-center">
               <button className="theme-toggle" id="themeToggle" aria-label="Toggle theme"
                       title={dark ? 'Switch to light mode' : 'Switch to dark mode'} onClick={() => setTheme(!dark)}>

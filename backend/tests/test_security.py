@@ -59,22 +59,20 @@ class AdminToken(unittest.TestCase):
         headers = {'HTTP_X_ADMIN_TOKEN': token} if token is not None else {}
         return Client().post(path, data=json.dumps(body or {}), content_type='application/json', **headers)
 
-    def test_train_and_reload_without_token_are_401(self):
-        for path in ('/api/train/', '/api/reload/'):
-            self.assertEqual(self.post(path).status_code, 401, path)
-            self.assertEqual(self.post(path, token='wrong').status_code, 401, path)
+    def test_reload_without_token_is_401(self):
+        self.assertEqual(self.post('/api/reload/').status_code, 401)
+        self.assertEqual(self.post('/api/reload/', token='wrong').status_code, 401)
 
     def test_reload_with_token_is_200(self):
         self.assertEqual(self.post('/api/reload/', token=TOKEN).status_code, 200)
 
-    def test_train_rejects_an_unknown_model_name(self):
-        r = self.post('/api/train/', token=TOKEN, body={'model': '../../elsewhere'})
-        self.assertEqual(r.status_code, 400)
+    def test_training_is_no_longer_exposed(self):
+        """Retraining is command-line only since 2026-12-20; the endpoint is gone."""
+        self.assertEqual(self.post('/api/train/', token=TOKEN, body={'model': 'lgbm'}).status_code, 404)
 
     @override_settings(ADMIN_TOKEN='')
     def test_no_token_configured_switches_admin_off(self):
-        for path in ('/api/train/', '/api/reload/'):
-            self.assertEqual(self.post(path, token='anything').status_code, 503, path)
+        self.assertEqual(self.post('/api/reload/', token='anything').status_code, 503)
 
 
 class UploadSize(unittest.TestCase):

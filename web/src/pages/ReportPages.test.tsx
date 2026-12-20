@@ -2,7 +2,6 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import Compare, { dataDesc } from './Compare';
 import Genes, { linkedGenome } from './Genes';
 import Models from './Models';
-import Train, { reloadSummary } from './Train';
 import { demoRows } from './models/GenomeDemo';
 import { geneTitle, wrapLabel } from './genes/charts';
 import { shownGenomeRuns, type GenomeRun, type ModelReport, type Run } from '../lib/report';
@@ -91,10 +90,6 @@ describe('report helpers', () => {
     expect(linkedGenome('#lookup')).toBe('');
   });
 
-  it('summarises a reload as train.js did', () => {
-    expect(reloadSummary({ lgbm: { trained: true }, timeline: { trained: false } }))
-      .toBe('lgbm: ✅ Trained  |  timeline: ⚠️ Heuristic');
-  });
 });
 
 describe('/models', () => {
@@ -187,28 +182,5 @@ describe('/genes', () => {
     expect(screen.getByLabelText('Genome ID')).toHaveValue('1000561.3');
     expect(screen.getByText('Mutation')).toBeInTheDocument();
     expect(screen.getByText('99.9%')).toBeInTheDocument();
-  });
-});
-
-describe('/train', () => {
-  it('asks for the password, then sends it as X-Admin-Token', async () => {
-    const calls = mockBackend({ 'health/': { body: HEALTH }, 'train/': { body: { status: 'Training started', message: 'Saved to candidates/.' } } });
-    renderPage(<Train />, '/train');
-    fireEvent.click(screen.getByRole('button', { name: /Train LightGBM Model/ }));
-    expect(await screen.findByText('Enter the admin password first.')).toBeInTheDocument();
-    expect(calls.some(c => c.url.endsWith('/train/'))).toBe(false);
-    fireEvent.change(screen.getByLabelText(/Admin password/), { target: { value: 'secret' } });
-    fireEvent.click(screen.getByRole('button', { name: /Train K-mer Model/ }));
-    expect(await screen.findByText('Training started')).toBeInTheDocument();
-    const call = calls.find(c => c.url.endsWith('/train/'))!;
-    expect(JSON.parse(String(call.init?.body))).toEqual({ model: 'kmer' });
-    expect((call.init?.headers as Record<string, string>)['X-Admin-Token']).toBe('secret');
-  });
-
-  it('shows a refused reload', async () => {
-    mockBackend({ 'health/': { body: HEALTH }, 'reload/': { status: 401, body: { error: 'Admin token missing or wrong.' } } });
-    renderPage(<Train />, '/train');
-    fireEvent.click(screen.getByRole('button', { name: /Reload All Models/ }));
-    expect((await screen.findAllByText('Admin token missing or wrong.')).length).toBeGreaterThan(0);
   });
 });

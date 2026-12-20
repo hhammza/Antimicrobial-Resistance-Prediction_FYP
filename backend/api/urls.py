@@ -13,7 +13,6 @@ urlpatterns = [
     path('vocabulary/', views.VocabularyView.as_view(), name='vocabulary'),
     path('mic-values/', views.MicValuesView.as_view(), name='mic-values'),
     path('genome/<str:genome_id>/', views.GenomeLookupView.as_view(), name='genome-lookup'),
-    path('train/', views.TrainModelView.as_view(), name='train'),
     path('models/', views.ModelReportView.as_view(), name='models'),
     # Project assistant (RAG over the project's documents, api/assistant.py).
     # GET: what it can answer from. POST {"question": "..."}: the answer.

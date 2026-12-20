@@ -481,23 +481,6 @@ def batch_forecast():
                            form_data={}, mode='batch')
 
 
-@app.route('/train', methods=['GET', 'POST'])
-def train_model():
-    result = None
-    error = None
-
-    if request.method == 'POST':
-        model_name = request.form.get('model', 'lgbm')
-        data, status = backend_post('train/', json_data={'model': model_name},
-                                    headers={'X-Admin-Token': request.form.get('admin_token', '')})
-        if status == 200:
-            result = data
-        else:
-            error = data.get('error', 'Training failed to start')
-
-    return render_template('train.html', result=result, error=error)
-
-
 @app.route('/favicon.ico')
 def favicon():
     # Browsers ask for /favicon.ico directly, whatever the page links

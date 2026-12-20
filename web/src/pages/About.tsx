@@ -319,12 +319,6 @@ export default function About() {
                   </tr>
                   <tr>
                     <td><span className="feature-tag about-api-post">POST</span></td>
-                    <td className="font-mono small">train/</td>
-                    <td className="small text-muted">Trigger background model training</td>
-                    <td className="small font-mono">model: "lgbm" | "kmer" | "all"</td>
-                  </tr>
-                  <tr>
-                    <td><span className="feature-tag about-api-post">POST</span></td>
                     <td className="font-mono small">reload/</td>
                     <td className="small text-muted">Reload models from disk</td>
                     <td className="small text-muted">N/A</td>
@@ -565,7 +559,6 @@ export default function About() {
               <Link to="/predict" className="btn btn-model btn-model-green"><BioIcon icon="bi-dna" className="me-2" />Resistance Prediction</Link>{' '}
               <Link to="/timeline" className="btn btn-model btn-model-red"><BioIcon icon="bi-activity" className="me-2" />Mutation Timeline</Link>{' '}
               <Link to="/datasets" className="btn btn-model"><BioIcon icon="bi-database" className="me-2" />Dataset Details</Link>{' '}
-              <Link to="/train" className="btn btn-model"><BioIcon icon="bi-cpu" className="me-2" />Train Models</Link>
             </div>
           </div>
 

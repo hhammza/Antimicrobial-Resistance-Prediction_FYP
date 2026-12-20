@@ -852,10 +852,9 @@ export default function Datasets() {
               <h6 className="fw-700 text-white mb-2">Mode 4: Training</h6>
               <p style={{fontSize: '12px', color: 'var(--text-2)'}}>Retrain models on your local data (optional, as models are already pre-trained).</p>
               <div className="method-steps mt-3">
-                <div className="method-step"><span className="step-num" style={{width: '22px', height: '22px', fontSize: '10px'}}>A</span>Via UI: <Link to="/train">Train Models</Link> page</div>
-                <div className="method-step"><span className="step-num" style={{width: '22px', height: '22px', fontSize: '10px'}}>B</span>Via CLI in <code className="font-mono">backend/</code> folder</div>
-                <div className="method-step"><span className="step-num" style={{width: '22px', height: '22px', fontSize: '10px'}}>C</span><code className="font-mono small">python train_models.py --model all</code></div>
-                <div className="method-step"><span className="step-num" style={{width: '22px', height: '22px', fontSize: '10px'}}>D</span>Saved to <code className="font-mono small">trained_models/candidates/</code>; the site keeps its model until one is promoted</div>
+                <div className="method-step"><span className="step-num" style={{width: '22px', height: '22px', fontSize: '10px'}}>A</span>From the command line, in the <code className="font-mono">backend/</code> folder</div>
+                <div className="method-step"><span className="step-num" style={{width: '22px', height: '22px', fontSize: '10px'}}>B</span><code className="font-mono small">python train_models.py --model all</code></div>
+                <div className="method-step"><span className="step-num" style={{width: '22px', height: '22px', fontSize: '10px'}}>C</span>Saved to <code className="font-mono small">trained_models/candidates/</code>; the site keeps its model until one is promoted</div>
               </div>
               <div className="mt-3">{' '}
                 <div className="feature-tag">LightGBM: ~4 min</div>{' '}

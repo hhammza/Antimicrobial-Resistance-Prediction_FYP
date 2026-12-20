@@ -850,10 +850,9 @@ GCGAGTGTTGAAGTTCGGCGGTACATCAGTGGCAAATGCAGAACGTTTT
           <h6 class="fw-700 text-white mb-2">Mode 4: Training</h6>
           <p style="font-size:12px;color:var(--text-2);">Retrain models on your local data (optional, as models are already pre-trained).</p>
           <div class="method-steps mt-3">
-            <div class="method-step"><span class="step-num" style="width:22px;height:22px;font-size:10px">A</span>Via UI: <a href="/train">Train Models</a> page</div>
-            <div class="method-step"><span class="step-num" style="width:22px;height:22px;font-size:10px">B</span>Via CLI in <code class="font-mono">backend/</code> folder</div>
-            <div class="method-step"><span class="step-num" style="width:22px;height:22px;font-size:10px">C</span><code class="font-mono small">python train_models.py --model all</code></div>
-            <div class="method-step"><span class="step-num" style="width:22px;height:22px;font-size:10px">D</span>Saved to <code class="font-mono small">trained_models/candidates/</code>; the site keeps its model until one is promoted</div>
+            <div class="method-step"><span class="step-num" style="width:22px;height:22px;font-size:10px">A</span>From the command line, in the <code class="font-mono">backend/</code> folder</div>
+            <div class="method-step"><span class="step-num" style="width:22px;height:22px;font-size:10px">B</span><code class="font-mono small">python train_models.py --model all</code></div>
+            <div class="method-step"><span class="step-num" style="width:22px;height:22px;font-size:10px">C</span>Saved to <code class="font-mono small">trained_models/candidates/</code>; the site keeps its model until one is promoted</div>
           </div>
           <div class="mt-3">
             <div class="feature-tag">LightGBM: ~4 min</div>

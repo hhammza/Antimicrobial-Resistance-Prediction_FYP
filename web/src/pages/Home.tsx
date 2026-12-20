@@ -33,9 +33,6 @@ export default function Home() {
               <Link to="/forecast" className="btn btn-primary-custom btn-lg px-4">{' '}
                 <BioIcon icon="bi-graph-up-arrow" className="me-2" />Start Predicting
               </Link>{' '}
-              <Link to="/train" className="btn btn-outline-custom btn-lg px-4">{' '}
-                <BioIcon icon="bi-cpu" className="me-2" />Train Models
-              </Link>{' '}
               <Link to="/about" className="btn btn-outline-custom btn-lg px-4">{' '}
                 <i className="bi bi-info-circle me-2"></i>About
               </Link>
@@ -476,9 +473,9 @@ export default function Home() {
           <div className="col-md-4">
             <div className="quickstart-step">
               <div className="qs-number">01</div>
-              <h6>Train Models (optional)</h6>
-              <p>Models are pre-trained. To retrain on your dataset, go to <Link to="/train">Train Models</Link>{' '}
-                 or run <code className="code-pill code-pill-success">python train_models.py --model all</code> in the backend folder.</p>
+              <h6>Retrain the models (optional)</h6>
+              <p>Models are pre-trained and ship with the site. To retrain on your own data, run{' '}
+                 <code className="code-pill code-pill-success">python train_models.py --model all</code> in the backend folder.</p>
             </div>
           </div>
           <div className="col-md-4">

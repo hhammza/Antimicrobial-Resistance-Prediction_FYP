@@ -38,7 +38,7 @@ def client():
     return app.app.test_client()
 
 
-PAGES = ['/', '/forecast', '/predict', '/timeline', '/train', '/datasets', '/about', '/library',
+PAGES = ['/', '/forecast', '/predict', '/timeline', '/datasets', '/about', '/library',
          '/models', '/compare', '/genes']
 
 

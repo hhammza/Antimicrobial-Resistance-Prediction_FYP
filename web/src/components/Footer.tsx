@@ -22,7 +22,6 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
   { title: 'Project', links: [
     { to: '/library', label: 'Python Library', icon: 'bi-box-seam' },
     { to: '/about', label: 'About & docs', icon: 'bi-info-circle' },
-    { to: '/train', label: 'Train Models', icon: 'bi-play-circle' },
   ] },
 ];
 
