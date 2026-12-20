@@ -18,7 +18,8 @@ Windows: `start.bat`, with the same options (`--flask`, `--update`), in two `cmd
 
 Both launchers start the backend with `DEBUG=True`, local development mode, so no `SECRET_KEY` or `ALLOWED_HOSTS` is needed (Django makes a random key per process). Starting the backend by hand needs the same: `DEBUG=True python manage.py runserver`, or `set DEBUG=True` first on Windows. There is no `migrate` step: the API uses no database.
 
-Train and Reload on `/train` need a password you choose when you start:
+Reload Models needs a password you choose when you start (training is not in
+the sites: it is command-line only, see below):
 
 ```bash
 ADMIN_TOKEN=some-password ./start.sh          # macOS / Linux
@@ -31,7 +32,7 @@ start.bat
 
 (Windows: both lines in the same Command Prompt window; in PowerShell the first is `$env:ADMIN_TOKEN="some-password"`)
 
-then type the same password on the Train page. Without `ADMIN_TOKEN` every other page works and those two buttons are switched off.
+then send it as the `X-Admin-Token` header to `POST /api/reload/`. Without `ADMIN_TOKEN` every page works and that endpoint is switched off (503).
 
 ### Training
 
@@ -40,7 +41,7 @@ cd backend && python train_models.py --model all     # or lgbm / kmer
 python train_models.py --model lgbm --max-files 500  # seeded random subset of files
 python train_models.py --model lgbm --model-dir /tmp/out   # write somewhere else
 ```
-Windows: `scripts\train_all.bat`. The trainer finds the data in `Data/` itself. With all files, the LightGBM trains in about 4 minutes on 1.56 M rows (cleaning v5); the K-mer model takes about an hour, because it computes GC content row by row. Training writes to `backend/trained_models/candidates/<model>/` (the same place `/api/train/` uses) and never touches the deployed models; a model is served only after `experiments/promote.py`, which also writes its `metrics.json`.
+Windows: `scripts\train_all.bat`. The trainer finds the data in `Data/` itself. With all files, the LightGBM trains in about 4 minutes on 1.56 M rows (cleaning v5); the K-mer model takes about an hour, because it computes GC content row by row. Training writes to `backend/trained_models/candidates/<model>/` and never touches the deployed models; a model is served only after `experiments/promote.py`, which also writes its `metrics.json`.
 
 ### Continuous integration (GitHub Actions)
 

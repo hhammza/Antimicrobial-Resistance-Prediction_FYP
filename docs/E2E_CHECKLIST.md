@@ -29,7 +29,7 @@ Last run: **2026-11-17**: React 26 of 26 and Flask 26 of 26 (local, Windows, Edg
 - [ ] `/api/health` lists the forecaster and the genome model as `trained: true` (on the deployed image also `searches_genes: true`)
 
 ### 2. Every page opens with no errors (browser console clean)
-- [ ] `/` · `/forecast` · `/predict` · `/timeline` · `/models` · `/compare` · `/genes` · `/datasets` · `/about` · `/library` · `/train`
+- [ ] `/` · `/forecast` · `/predict` · `/timeline` · `/models` · `/compare` · `/genes` · `/datasets` · `/about` · `/library`
 
 ### 3. `/forecast`
 - [ ] Antibiotic ciprofloxacin → genus *Escherichia* → species list shows only *coli* → taxon ID list shows 562; the MIC field suggests values for *E. coli* + ciprofloxacin
@@ -56,7 +56,9 @@ Last run: **2026-11-17**: React 26 of 26 and Flask 26 of 26 (local, Windows, Edg
 - [ ] Look up a genome (e.g. `1000561.3`) → its genes
 
 ### 7. Admin (only with `ADMIN_TOKEN` set)
-- [ ] `/train`: without the token → refused; with it → "Training started" (saved to `trained_models/candidates/`, the served model unchanged)
+- [ ] `POST /api/reload/`: without the token → 401; with it → 200 and the models re-read from disk
+
+*(Training was removed from both sites on 2026-12-20 and is command-line only: `python backend/train_models.py --model all`.)*
 
 ### 8. Offline (before a demo)
 - [ ] Wi-Fi off, `start.bat` → "Dependencies already installed; skipping"; pages keep their layout, icons and charts (only the web fonts change)

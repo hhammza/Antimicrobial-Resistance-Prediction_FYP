@@ -23,8 +23,13 @@ Two functions, run with `--model lgbm|kmer|all`.
 **`train_lgbm()`**
 1. Load every CSV in `Data/amr_output/` and concatenate. (Until 2026-09-25 it read only the first 500 files of a directory listing; `--max-files N` now takes a seeded random subset instead.)
 2. Clean (`clean_amr_data`): parse `Measurement` into `mic_sign` + `mic_value` with regex; split `Genome Name` into genus/species; map phenotypes to binary; extract the F1 score out of the free-text `Computational Method Performance` column; deduplicate on (Genome ID, Antibiotic), keeping lab-confirmed rows first.
-3. Build the three target-encoding tables.
-4. Split 80/20 stratified, then carve 15% of train for validation.
+3. **Split 80/20 by genome** (`GroupShuffleSplit` on `Genome ID`), then carve 15% of
+   the training genomes off for validation. No genome appears on both sides. Before
+   2026-12-20 this was a stratified *row* split, which leaked ([§1.3](EXPERIMENT_PLAN.md)).
+4. Build the three target-encoding tables **out-of-fold**: for the training rows each
+   rate is computed by `GroupKFold` (up to 5 folds, grouped by genome) so a row never
+   sees its own label; the test rows get the rates fitted on the whole training set.
+   The saved artifacts are the full-training-set maps, which is what inference uses.
 5. Train with `is_unbalance=True`, `num_leaves=63`, `lr=0.05`, up to 500 rounds with early stopping at 30. The shipped model stopped at **217 trees**.
 6. Print AUC + classification report, dump test predictions to `report_figures/`, save 5 artifacts.
 
@@ -35,9 +40,19 @@ Two functions, run with `--model lgbm|kmer|all`.
 
 That "256 columns only" decision is correct in training and is exactly what inference gets wrong ([§11.1](known-issues.md)).
 
-### Training from the web UI
+### Training is command-line only
 
-`/train` → Flask → `POST /api/train/` → Django spawns a **daemon thread** running the trainer and returns `{"status": "Training started"}` immediately. The page asks for the admin password, which Flask sends as the `X-Admin-Token` header; without the backend's `ADMIN_TOKEN` the request gets 401 (503 when no token is configured). The new model is written to `backend/trained_models/candidates/<model>/`, never over the served model, and the served model is not reloaded: a candidate goes live only through `experiments/promote.py`. Progress shows only in the backend's console.
+Since 2026-12-20 there is no Train page and no `POST /api/train/` endpoint. Retraining
+runs from a shell:
+
+```bash
+python backend/train_models.py --model lgbm        # or kmer, or all
+```
+
+The trainer writes over the artifacts in `backend/trained_models/`, so run it on a copy
+or commit first. The web UI keeps only `POST /api/reload/` (admin token required), which
+re-reads the files already on disk. A candidate from the experiment harness goes live
+through `experiments/promote.py`.
 
 ### 5.4 The experiment harness - `experiments/`
 
@@ -46,10 +61,11 @@ system for training *candidate* models and comparing them, without touching
 `backend/trained_models/`.
 
 It exists because the original pipeline cannot answer "is variant A better than
-variant B?" honestly, it fits target encodings on the full dataset before
-splitting, splits rows randomly so one genome lands on both sides, caps itself
-at 500 of the 3,655 CSVs, and prints its metrics to a console log that is then
-discarded.
+variant B?" honestly: it caps itself at 500 of the 3,655 CSVs, trains one model with
+no comparison, and prints its metrics to a console log that is then discarded. (It
+also used to fit target encodings on the full dataframe and split rows randomly; both
+were fixed on 2026-12-20, so the trainer and the harness now split and encode the same
+way.)
 
 The harness fixes each of those and adds an audit trail:
 

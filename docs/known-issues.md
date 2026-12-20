@@ -60,7 +60,7 @@ Until 2026-09-26: `SECRET_KEY` had a hardcoded fallback, `ALLOWED_HOSTS` default
 | Hosts | `ALLOWED_HOSTS` from the environment, no `*`; required when `DEBUG` is off | `settings.py` |
 | CORS | No origins allowed. Browsers never call the API; Flask calls it from its server | `settings.py` |
 | CSRF | Not installed, and the no-op `csrf_exempt` decorators removed. CSRF abuses credentials a browser sends by itself (cookies); the API uses none, and the admin token is a header a browser never adds on its own | top of `api/views.py` |
-| Train / Reload | `X-Admin-Token` must equal `ADMIN_TOKEN` (constant-time compare), else 401; no `ADMIN_TOKEN` = both off (503). `/api/train/` accepts only `lgbm` or `kmer`, since the name is part of a folder path | `api/views.py` |
+| Reload | `X-Admin-Token` must equal `ADMIN_TOKEN` (constant-time compare), else 401; no `ADMIN_TOKEN` = it is off (503). `/api/train/` had the same guard and accepted only `lgbm` or `kmer`, since the name became part of a folder path; the endpoint was removed on 2026-12-20 and retraining is command-line only | `api/views.py` |
 | Uploads | FASTA over 20 MB gets 413, whether uploaded, pasted, or an oversized body; Flask refuses it first and shows a message | `settings.py`, `api/views.py`, `frontend/app.py` |
 | Rate limits | Per visitor IP: forecast 60 a minute, predict and timeline 10 a minute, then 429 (`django-ratelimit`). Flask forwards the browser's IP in `X-Forwarded-For` | `settings.py`, `api/views.py` |
 | Database | None (`DATABASES = {}`), and no `migrate` step: the API stores no user data | `settings.py`, `Procfile` |

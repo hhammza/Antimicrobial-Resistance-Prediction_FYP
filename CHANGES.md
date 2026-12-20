@@ -20,9 +20,83 @@ Baseline is commit **`52ae361`** *(Add amrpredict library and macOS launcher, 20
 
 ---
 
+## The training split no longer leaks, and the Train page is gone (2026-12-20, Hamza)
+
+Two changes to the same part of the project, both asked for after the project-wide pass above.
+
+**1. `backend/train_models.py` leaked its test set.** The three resistance-rate features
+(`ab_resistance_rate`, `taxon_ab_resistance_rate`, `genus_ab_resistance_rate`) were target
+encodings computed on the **whole** dataframe, and only afterwards was the test set split
+off, by a stratified *row* split. So every test row's own label had already gone into its
+features, and the same genome could sit on both sides of the split. This is
+[EXPERIMENT_PLAN.md §1.2 and §1.3](docs/EXPERIMENT_PLAN.md), open since 2026-09-24. The
+experiment harness has always done it correctly; the production trainer had not been
+brought in line.
+
+Now it splits first and encodes out-of-fold, the same way the harness does:
+
+| Step | Before | After |
+|---|---|---|
+| Split | `train_test_split(..., stratify=y)` on rows | `GroupShuffleSplit` on `Genome ID`, 80/20, then a second grouped split for the 15% validation set |
+| Encoding | one map fitted on all rows, applied to all rows | `GroupKFold` (up to 5 folds, grouped by genome) over the training rows only; the test rows get the map fitted on the whole training set |
+| Fallback | - | if there is no `Genome ID` column it falls back to a row split and **says so**, warning that the AUC will be optimistic |
+
+The saved artifacts keep the shapes they had (`ab_rate` a Series indexed by Antibiotic,
+`taxon_ab` and `genus_ab` DataFrames with the original column names), because
+`backend/ml_models/lgbm_predictor.py` loads them at inference. Checked after the change:
+Series of 41, and the two frames with their three columns each.
+
+**How much was the leak worth?** Measured on the same 250-file sample (76,347 rows, 18,688
+genomes), old code **0.7192** test AUC, fixed code **0.7180**. A difference of 0.0012, the
+same order as the harness's own measurement of the same effect (A0 0.8243 → A1 0.8225). So
+the leak was real but small, and **no published number changes**: every result in
+`experiments/` and in the notebooks already came from the harness, which never had the bug.
+The served model is untouched.
+
+A run on 12 files printed `Split by genome: train 242 rows, test 76 rows, 13 genomes,
+0 genome(s) on both sides.`
+
+**2. The Train page is removed from both sites.** Retraining from a browser was never
+something a visitor should do: it starts a multi-hour job in a daemon thread on the web
+server, it needs the 5.2 GB of source data that no longer ships with the repository, and on
+a 512 MB free instance it would simply kill the process. It is command-line work:
+
+```bash
+python backend/train_models.py --model lgbm    # or kmer, or all
+```
+
+`POST /api/reload/` stays, still behind `X-Admin-Token`; it re-reads the files already on
+disk and is the only admin action left on the web.
+
+| File | Change |
+|---|---|
+| [backend/train_models.py](backend/train_models.py) | The grouped split and the out-of-fold encoding. **Kept** - this is now the only way to retrain |
+| [backend/api/views.py](backend/api/views.py) | `TrainModelView` deleted (76 lines) |
+| [backend/api/urls.py](backend/api/urls.py) | `path('train/', ...)` deleted. `POST /api/train/` now returns 404 |
+| `web/src/pages/Train.tsx`, `frontend/templates/train.html`, `frontend/static/js/train.js` | Deleted |
+| [web/src/App.tsx](web/src/App.tsx), [Navbar.tsx](web/src/components/Navbar.tsx), [Footer.tsx](web/src/components/Footer.tsx), [Home.tsx](web/src/pages/Home.tsx), [About.tsx](web/src/pages/About.tsx), [Datasets.tsx](web/src/pages/Datasets.tsx) | Route, nav link, footer link, hero button, quick-start step, the API table row and the method steps |
+| [frontend/app.py](frontend/app.py), [base.html](frontend/templates/base.html), [index.html](frontend/templates/index.html), [about.html](frontend/templates/about.html), [datasets.html](frontend/templates/datasets.html) | The same removals on the Flask site |
+| [backend/tests/test_security.py](backend/tests/test_security.py) | `test_training_is_no_longer_exposed` asserts the 404; the reload tests renamed to say what they now cover |
+| [backend/tests/test_bad_input.py](backend/tests/test_bad_input.py), [web/src/pages/ReportPages.test.tsx](web/src/pages/ReportPages.test.tsx), [frontend/tests/test_pages.py](frontend/tests/test_pages.py), [scripts/e2e_check.py](scripts/e2e_check.py) | The Train cases and the `/train` page entries removed |
+| [docs/data-and-training.md](docs/data-and-training.md) | The trainer's steps 3 and 4 rewritten for the new split; "Training from the web UI" replaced by "Training is command-line only"; the harness section no longer claims the trainer leaks |
+| [docs/EXPERIMENT_PLAN.md](docs/EXPERIMENT_PLAN.md) | §1.2 and §1.3 marked `✅ fixed 2026-12-20`, with the 0.7192 → 0.7180 measurement |
+| [docs/architecture.md](docs/architecture.md) | The "data is committed" paragraph, still describing the 5.2 GB layout, rewritten for what is actually in git now |
+| [docs/E2E_CHECKLIST.md](docs/E2E_CHECKLIST.md), [docs/frontend.md](docs/frontend.md), [docs/known-issues.md](docs/known-issues.md), [docs/running-and-deployment.md](docs/running-and-deployment.md), [web/README.md](web/README.md) | Page lists, the route table, the security table and the admin-password paragraphs |
+
+[docs/EVALUATION_GUIDE.md](docs/EVALUATION_GUIDE.md), [docs/EVALUATION_QA.md](docs/EVALUATION_QA.md)
+and the Deviations chapter were checked and needed no change: they discuss training as a
+process, never the page. [docs/FYP_Completion_Roadmap.md](docs/FYP_Completion_Roadmap.md) is
+dated against commit `67ed6de` and is left as the historical record it is.
+
+After both changes: **156 backend tests, 85 Flask, 99 React, 55 library, 12 RL converter**,
+TypeScript clean, production build clean (738 kB), 659 assistant passages, 0 broken links in
+63 markdown files.
+
+---
+
 ## Ready to host: the data leaves git, and a pass over the whole project (2026-12-20, Hamza)
 
-Free hosting clones the repository before it builds anything, and the repository was **5.3 GB**: `Data/` alone was 5.2 GB across 7,945 tracked files. Nothing that runs reads it. The served API never opens `Data/`; only `/api/train/` does, and it already answers 503 "Training data not found" when it is absent, which is the right behaviour on a host. The source data lives on the team Google Drive ([DATA_LINKS.md](docs/DATA_LINKS.md)).
+Free hosting clones the repository before it builds anything, and the repository was **5.3 GB**: `Data/` alone was 5.2 GB across 7,945 tracked files. Nothing that runs reads it. The served API never opens `Data/` at all; only the command-line trainer does, and it is not part of the deployment. The source data lives on the team Google Drive ([DATA_LINKS.md](docs/DATA_LINKS.md)).
 
 `Data/fasta_output` (4.4 GB), `amr_output` (631 MB), `sample_amr_data` (116 MB), `mapped_output` (35 MB) and `BVBRC_genome_amr.csv` (31 MB) are now untracked and ignored. The files stay on disk. **HEAD went from 5,305 MB in 9,175 files to 81 MB in 1,244 files.** Still tracked, because they are small and something uses them: `Data/evolution_curves` (`experiments/evolution/calibrate.py`, and CI runs those tests), `Data/report_figures`, and the `sample_fasta_output` / `sample_mapped_output` folders the k-mer trainer falls back to when the full data is missing.
 
@@ -41,7 +115,7 @@ Free hosting clones the repository before it builds anything, and the repository
 | `web/src/pages/timeline/TimelineResult.tsx` and `TrendForecastForm.tsx` sat untracked on disk, left behind by the 2026-11-15 `/timeline` rewrite that deleted them. Nothing imported them, but `tsc` still compiled them: **27 type errors, so `npm run build` failed locally** while CI passed, because CI never had the files | Deleted. Both were byte-identical to the deleted versions apart from line endings, so no work was lost; recoverable with `git show 322c1a6e^:<path>`. Typecheck and build are now clean |
 | Five broken links across the documentation: two to those deleted components, three to `amrpredict/kmer.py`, removed in amrpredict 0.3.0 | Unlinked, each with a note saying when the file went. **0 broken links** in 61 markdown files |
 | [EXPERIMENT_PLAN.md](docs/EXPERIMENT_PLAN.md) still listed "B0. Fix the scaler bug first 🔴" as an open blocker. It was fixed on 2026-09-25: `resistance_predictor.py` scales the k-mer block alone (`feat[:N_KMERS]`), and since 2026-09-29 `/predict` serves the complete-genome model | Marked done with the date and what the fix was. **§1.2, the out-of-fold leak in `backend/train_models.py`, was checked and is still real** (the rates are computed at lines 244-258, the split happens at 267), so that 🔴 stays |
-| [web/README.md](web/README.md) said "All 11, with the same routes as Flask". There are **13**, and two of them have no Flask equivalent | Corrected: eleven shared, plus `/explore` and `/assistant` |
+| [web/README.md](web/README.md) said "All 11, with the same routes as Flask". There were **13**, and two of them have no Flask equivalent | Corrected (and corrected again below, to twelve, when the Train page went) |
 | The top-level [README.md](README.md) did not mention the assistant at all | A row in the question/engine table and a line in the documentation list |
 
 A secrets scan over all 1,244 tracked files found nothing live: one test token in `backend/tests/django_setup.py`, and a dead Flask key quoted in the deliberately frozen `PROJECT_DOCUMENTATION.md` (`frontend/app.py` reads `SECRET_KEY` from the environment).
@@ -50,7 +124,7 @@ A secrets scan over all 1,244 tracked files found nothing live: one test token i
 
 ## Project assistant: ask the project about itself (2026-12-20, Hamza)
 
-A new page, `/assistant`, and a new endpoint, `POST /api/ask/`, answer questions about this project from the project's own documents. Retrieval-augmented generation in two steps: a BM25 index over about 600 passages of this repository's documentation and results picks the six best passages, then Grok (xAI) writes an answer from those passages and nothing else, and the page shows them underneath so every claim can be checked against a file here.
+A new page, `/assistant`, and a new endpoint, `POST /api/ask/`, answer questions about this project from the project's own documents. Retrieval-augmented generation in two steps: a BM25 index over about 650 passages of this repository's documentation and results picks the six best passages, then Grok (xAI) writes an answer from those passages and nothing else, and the page shows them underneath so every claim can be checked against a file here.
 
 It is not a sixth model and is labelled as such on the page: it never loads a trained model, never reads `Data/`, and cannot predict resistance. A test enforces that the module never touches the model registry. With no `XAI_API_KEY` set the endpoint still answers, with the matching documentation itself, so the site works in a demo with no account; when the quota runs out the passages still come back under the error. A question the documents do not cover is refused before any request is made, by an idf-weighted coverage test in which a word the project has never used counts at the highest weight.
 
@@ -731,7 +805,7 @@ Suleman's Week 2 (T2.2, T2.3).
 | [frontend/templates/_export_bar.html](frontend/templates/_export_bar.html), [static/js/export.js](frontend/static/js/export.js) | New. The download bar on `/forecast`, `/predict`, `/timeline` and the batch results; PNG and the PDF's chart |
 | [resistance_forecast.html](frontend/templates/resistance_forecast.html), [forecast.js](frontend/static/js/forecast.js) | "Upload CSV" tab, batch summary, per-antibiotic chart and row table; the record count and antibiotic count read from the metrics file; the examples no longer quote fixed percentages |
 | [backend/api/views.py](backend/api/views.py), [urls.py](backend/api/urls.py), [settings.py](backend/backend/settings.py) | New `POST /api/forecast/batch/`: 10,000 rows, 2 MB, 5 a minute per visitor |
-| [mutation_timeline.html](frontend/templates/mutation_timeline.html), [train.html](frontend/templates/train.html) | The CNN-LSTM is no longer offered for training, and "results are accurate" is gone: the timeline is a simulation that is not validated |
+| [mutation_timeline.html](frontend/templates/mutation_timeline.html), `train.html` | The CNN-LSTM is no longer offered for training, and "results are accurate" is gone: the timeline is a simulation that is not validated |
 | [frontend/requirements.txt](frontend/requirements.txt) | `reportlab` |
 | Tests | New [backend/tests/test_batch.py](backend/tests/test_batch.py) (7) and [frontend/tests/test_exports.py](frontend/tests/test_exports.py) (9); [backend/tests/django_setup.py](backend/tests/django_setup.py) shares the Django settings between test files |
 
@@ -748,7 +822,7 @@ Suleman's platform work (T1.3, T2.4), plus two fixes found on the way.
 |---|---|
 | [backend/backend/settings.py](backend/backend/settings.py) | `SECRET_KEY` and `ALLOWED_HOSTS` from the environment only, required when `DEBUG` is off (a random key per process when it is on); no CORS origins; `DATABASES = {}`; 20 MB FASTA limit; rate limits; `ADMIN_TOKEN` |
 | [backend/api/views.py](backend/api/views.py) | `X-Admin-Token` on `/api/train/` and `/api/reload/` (401, or 503 when no token is set); 413 for oversized FASTA; 429 per visitor IP on forecast, predict, timeline; `/api/train/` takes only `lgbm` or `kmer`; the 8 no-op `csrf_exempt` decorators removed, with the reason at the top |
-| [frontend/app.py](frontend/app.py), [train.html](frontend/templates/train.html), [train.js](frontend/static/js/train.js) | Admin password on `/train`, sent with Train and Reload; the browser's IP forwarded for the rate limit; 20 MB upload limit with a message on the page; no hardcoded `secret_key`; debug server on 127.0.0.1 only |
+| [frontend/app.py](frontend/app.py), `train.html`, `train.js` | Admin password on `/train`, sent with Train and Reload; the browser's IP forwarded for the rate limit; 20 MB upload limit with a message on the page; no hardcoded `secret_key`; debug server on 127.0.0.1 only |
 | [start.sh](start.sh), [start.bat](start.bat), `run_project.md` (removed 2026-09-28) | Start the backend with `DEBUG=True`; say how to set `ADMIN_TOKEN`; no `migrate` |
 | [backend/Procfile](backend/Procfile), [requirements.txt](backend/requirements.txt) | `release: migrate` removed; `django-ratelimit` added |
 | [backend/tests/test_security.py](backend/tests/test_security.py) | New: 13 tests, one per rule above |

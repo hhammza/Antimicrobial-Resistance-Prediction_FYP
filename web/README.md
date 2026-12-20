@@ -23,11 +23,11 @@ the backend must then list this site in `CORS_ALLOWED_ORIGINS`.
 
 ## Pages
 
-Thirteen. Eleven share their route with the Flask site: `/`, `/forecast` (one
+Twelve. Ten share their route with the Flask site: `/`, `/forecast` (one
 isolate, Genome ID helper, batch CSV), `/predict` (upload or paste; the gene
 model's species and genes), `/timeline` (simulation and the RL panel),
 `/models`, `/compare`, `/genes` (with `#genome=<id>` links), `/datasets`,
-`/library`, `/about`, `/train`.
+`/library`, `/about`.
 
 Two exist here only, because the Flask site was never given them:
 `/explore`, the Resistance Explorer (`/explore/:view`), and `/assistant`, the
