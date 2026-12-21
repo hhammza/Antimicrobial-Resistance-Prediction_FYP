@@ -6,7 +6,7 @@
 
 | Engine | Kind | Page | Section |
 |---|---|---|---|
-| Forecaster `nb08_xgboost_tuned` (or `D3_forecaster_deploy_v7`) | XGBoost or LightGBM, trained; `FORECAST_MODEL` chooses — see [which model answers /forecast](forecast-model.md) | `/forecast` | 4.1 |
+| Forecaster `D3_forecaster_deploy_v7` | LightGBM, trained. A tuned XGBoost can be served instead with `FORECAST_MODEL`, and is not — see [which model answers /forecast](forecast-model.md) | `/forecast` | 4.1 |
 | Gene model `G_genes_deploy` and k-mer model `G_kmer_deploy` | LightGBM, trained (two models) | `/predict` | 4.2 |
 | Mutation timeline | Logistic-growth simulation, **not trained** | `/timeline`, what-if simulation | 4.3 |
 | Timeline ML model `TL_timeline_ml` | LightGBM, trained | `/timeline`, ML trend forecast (the default tab) | 4.4 |
@@ -18,12 +18,12 @@ The forecaster, the genome models and the simulation share one design: a class w
 
 ### 4.1 Resistance forecaster - `ml_models/lgbm_predictor.py`
 
-Since 2026-12-20 this class can serve either of two trained boosters over the
-same 14 features and the same pipeline: the LightGBM it was written for, or
-notebook 08's tuned XGBoost through `ml_models/xgb_forecaster.py`, chosen with
-the `FORECAST_MODEL` environment variable. Everything in this section applies
-to both. [Which model answers /forecast](forecast-model.md) covers the
-difference, the numbers behind the choice and how to switch back.
+This class serves the **LightGBM** forecaster. Since 2026-12-20 it can serve
+notebook 08's tuned XGBoost instead, over the same 14 features and the same
+pipeline, through `ml_models/xgb_forecaster.py` and the `FORECAST_MODEL`
+environment variable; that is switched **off**, so everything below describes
+what actually answers. [Which model answers /forecast](forecast-model.md)
+covers the second model and why it is not the one serving.
 
 **Input:** antibiotic (required), plus optional taxon ID, MIC value, MIC sign, genus, species.
 

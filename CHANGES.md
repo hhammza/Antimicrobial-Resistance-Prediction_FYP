@@ -63,7 +63,9 @@ The previous entry recorded this divergence as known and not closed. It is close
 
 ---
 
-## /forecast now serves XGBoost (2026-12-20, Hamza)
+## /forecast can serve XGBoost, and does not (2026-12-20, amended 2026-12-21, Hamza)
+
+> **Decision, 2026-12-21: LightGBM stays.** This entry was written as "now serves XGBoost". The switch was built, tested and committed, then **left switched off**. `FORECAST_MODEL` is unset in `render.yaml` and in every environment, so `/forecast` answers with `D3_forecaster_deploy_v7` exactly as before. The reasoning is in [docs/forecast-model.md](docs/forecast-model.md): +0.0027 laboratory AUC was not worth 1.25 points more missed resistant isolates plus renaming the forecaster across both sites, days before the evaluation. Everything below is what was built; it is inert until the variable is set.
 
 **Why:** notebook 08 tuned nine model families on the complete cleaned export and XGBoost came first on laboratory-measured test rows, the figure this project selects on: **lab AUC 0.9108** against the served LightGBM's **0.9081**. The website had gone on serving the untuned LightGBM while the comparison that chose otherwise sat in the notebook.
 

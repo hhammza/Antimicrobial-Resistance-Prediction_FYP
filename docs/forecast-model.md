@@ -1,12 +1,20 @@
 # Which model answers /forecast
 
-The forecaster is the centre of this project, and since 2026-12-20 there are
-two trained models that can answer it. One environment variable chooses:
+**LightGBM `D3_forecaster_deploy_v7` is what the project serves**, as it always
+has. Since 2026-12-20 a second trained model can answer instead, chosen with one
+environment variable, and the decision on 2026-12-21 was to leave it switched
+off: the gain is small, the cost is more missed resistant isolates, and the
+project was days from evaluation.
 
 ```bash
-FORECAST_MODEL=xgboost   # the tuned XGBoost from notebook 08
-FORECAST_MODEL=           # unset, or anything else: LightGBM
+FORECAST_MODEL=           # unset, the default and what is deployed: LightGBM
+FORECAST_MODEL=xgboost    # opt in to the tuned XGBoost from notebook 08
 ```
+
+Nothing has to be installed or removed to move between them. The rest of this
+document explains what the second model is, what it would gain and cost, and
+what had to be built to make the switch safe — so the choice can be revisited
+with evidence rather than redone from scratch.
 
 Both are gradient-boosted trees over the same 14 features, trained on the same
 prepared frame, with the same genome-grouped 80/20 split and the same seed.
@@ -61,13 +69,17 @@ isolate susceptible means a drug that will not work. XGBoost buys a better
 ranking and 2.7 points fewer false alarms by making slightly more of that
 mistake. Either choice is defensible and both are inside the protocol.
 
-The project serves XGBoost because it is the model the comparison selected on
-the project's own criterion, and because the switch back is one environment
-variable. If the very major error matters more than the ranking for a given
-audience, unset `FORECAST_MODEL` and the served LightGBM answers again, with
-the 8.63% it has always had. Notebook 08 also records that the tuned **CNN**
-has the lowest very major error of all nine models (8.5%) at lab AUC 0.9073,
-which is the model to reach for if that single number is the priority.
+**The project keeps LightGBM.** The decision, taken 2026-12-21, weighed
++0.0027 laboratory AUC against 1.25 percentage points more missed resistant
+isolates and concluded the trade was not worth making days before the
+evaluation, on a model that has been serving and measured all along. Switching
+would also have meant renaming the forecaster across both sites' pages, which
+is where the risk of a visible mistake actually lived — not in the model.
+
+XGBoost stays available and tested, so the choice can be made later on evidence
+instead of being rebuilt. Notebook 08 also records that the tuned **CNN** has
+the lowest very major error of all nine models (8.5%) at lab AUC 0.9073, which
+is the model to reach for if that single number is the priority.
 
 ## What had to be built for the swap
 
@@ -160,7 +172,7 @@ Run it after any re-tune:
 python scripts/export_xgb_forecaster.py
 ```
 
-## Cost of serving it
+## Cost of serving it (if it were switched on)
 
 Measured on the real application, Django and every model loaded, then a
 forecast run:
@@ -192,11 +204,12 @@ An instance too small for XGBoost should still answer, with the model it does
 have. To go back deliberately, remove the variable from the Render dashboard
 and redeploy; nothing has to be uninstalled.
 
-## The library serves it too, from 0.4.0
+## The library can serve it too, from 0.4.0
 
 `amrpredict` 0.4.0 bundles the same `forecast_xgb/` directory and reads the
 same `FORECAST_MODEL` variable, so with the same setting the library and the
-API give the same probability for the same isolate:
+API give the same probability for the same isolate. With both unset — the
+default — both answer with LightGBM:
 
 ```bash
 pip install "amrpredict[xgboost]"
