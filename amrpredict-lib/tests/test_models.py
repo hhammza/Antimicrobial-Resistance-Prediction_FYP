@@ -1,5 +1,7 @@
-"""The 0.3.0 models: the timeline ML forecast, the RL agent, species identification and the CLI."""
+"""The bundled models: the timeline ML forecast, the RL agent, species identification and the CLI."""
 import json
+import pathlib
+import re
 
 import pytest
 
@@ -90,9 +92,18 @@ def test_antibiotic_lists_per_model():
         amrpredict.antibiotics('nope')
 
 
+def test_version_matches_the_packaging_metadata():
+    """__version__ and pyproject.toml must agree, or the published wheel's
+    version differs from what the library reports at runtime."""
+    pyproject = pathlib.Path(__file__).resolve().parent.parent / 'pyproject.toml'
+    declared = re.search(r'^version = "([^"]+)"', pyproject.read_text(encoding='utf-8'),
+                         re.MULTILINE).group(1)
+    assert amrpredict.__version__ == declared
+
+
 def test_status_has_every_model():
     st = amrpredict.status()
-    assert st['version'] == amrpredict.__version__ == '0.3.0'
+    assert st['version'] == amrpredict.__version__ == '0.4.0'
     assert set(st) >= {'lgbm_forecasting', 'genome_resistance', 'trend_forecast', 'rl_agent',
                        'mutation_timeline'}
     assert 0.5 < st['genome_resistance']['metrics']['test']['auc_roc'] <= 1.0

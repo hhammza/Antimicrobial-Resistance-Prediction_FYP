@@ -20,6 +20,49 @@ Baseline is commit **`52ae361`** *(Add amrpredict library and macOS launcher, 20
 
 ---
 
+## Every algorithm we compared is on /models, and the library serves XGBoost too (2026-12-21, Hamza)
+
+**Why:** two things were left over from the XGBoost switch. The nine model families that notebooks 07 and 08 compared existed only inside the notebooks and a gitignored CSV, so there was nothing to show at the evaluation when asked *which models did you try?*. And `pip install amrpredict` still bundled only LightGBM, so the library and the API answered differently for the same isolate.
+
+### /models, Section 6: "Every algorithm we compared"
+
+Sections 1 to 4 vary the **protocol** with LightGBM held fixed. The new section does the opposite — nine algorithms on identical data, the same 5,231,402 training rows, the same genome-grouped split, the same 14 features, each tuned on validation genomes then tested once. The table gives lab AUC with its interval, the score before tuning, the gap to the top model with the paired-bootstrap verdict (*real gap* or *within noise*), AUC on all rows, VME, ME, threshold, model size and training time, plus the transfer-learning comparison.
+
+It is appended as **Section 6** rather than inserted in order, because [Compare.tsx](web/src/pages/Compare.tsx) links to `/models#genome` by section number and inserting earlier would have renumbered it. Section 3 gained a pointer so the comparison is findable from where someone would look.
+
+| | |
+|---|---|
+| [experiments/export_report.py](experiments/export_report.py) | New `model_families()`, reading `forecast_comparison/complete_tuned/`. Like the ROC curves, it keeps the block already in the committed report when those gitignored outputs are absent, so a clone does not silently lose the table |
+| [backend/trained_models/model_report.json](backend/trained_models/model_report.json) | The block added (100 KB total) |
+| [web/src/pages/Models.tsx](web/src/pages/Models.tsx), [frontend/templates/models.html](frontend/templates/models.html) | Section 6 on both sites |
+| [web/src/lib/report.ts](web/src/lib/report.ts) | `FamilyResult` and `ModelFamilies` types |
+| [frontend/app.py](frontend/app.py) | Passes `served_family` from `/api/health/` |
+
+The **"Served" badge follows the backend**, not fixed text: both pages read `health.models.lgbm_forecasting.algorithm`, so it moves with `FORECAST_MODEL` and cannot claim the wrong model. A health call that failed leaves the badge off rather than guessing — all three cases are tested.
+
+### amrpredict 0.4.0: the library stops disagreeing with the API
+
+The previous entry recorded this divergence as known and not closed. It is closed now.
+
+| | |
+|---|---|
+| [amrpredict-lib/src/amrpredict/xgb.py](amrpredict-lib/src/amrpredict/xgb.py) | New, ported from `backend/ml_models/xgb_forecaster.py` |
+| [amrpredict-lib/src/amrpredict/lgbm.py](amrpredict-lib/src/amrpredict/lgbm.py) | The same `FORECAST_MODEL` switch, `algorithm` attribute and label handling as the backend |
+| `amrpredict-lib/src/amrpredict/models/forecast_xgb/` | The bundle, copied by `sync_library.py` |
+| [experiments/sync_library.py](experiments/sync_library.py) | Copies it, so promotion cannot forget it |
+| [amrpredict-lib/pyproject.toml](amrpredict-lib/pyproject.toml) | 0.4.0; `xgboost` as the optional extra `amrpredict[xgboost]`, not a hard dependency |
+| [amrpredict-lib/tests/test_models.py](amrpredict-lib/tests/test_models.py) | The version test now also asserts `__version__` matches `pyproject.toml`, so the published wheel cannot report a different version than it carries |
+
+**`test_library_parity.py` now passes under either setting instead of skipping.** It still skips, naming the cause, if the two ever hold different runs — an installed library older than 0.4.0, or a backend promoted without `sync_library.py`.
+
+**Checked against the built wheel from a clean virtual environment**, not just from the source tree: `pip install "amrpredict-0.4.0-py3-none-any.whl[xgboost]"` serves XGBoost at threshold 0.16 with run `nb08_xgboost_tuned`; the same wheel **without** the extra logs *"No module named 'xgboost'. Install amrpredict[xgboost] to serve it. Using LightGBM instead."* and answers with LightGBM rather than failing. The wheel is 14.4 MB, up from 6.2 MB.
+
+**Not published.** A PyPI version cannot be withdrawn and reused, so uploading 0.4.0 is Hamza's call; the artifacts are in `amrpredict-lib/dist/`.
+
+**Tests:** backend 184, Flask 90 (5 new), library 56 (1 new), React 127 (2 new), evolution 12; typecheck and build clean. The backend and Flask suites pass with `FORECAST_MODEL` unset and set.
+
+---
+
 ## /forecast now serves XGBoost (2026-12-20, Hamza)
 
 **Why:** notebook 08 tuned nine model families on the complete cleaned export and XGBoost came first on laboratory-measured test rows, the figure this project selects on: **lab AUC 0.9108** against the served LightGBM's **0.9081**. The website had gone on serving the untuned LightGBM while the comparison that chose otherwise sat in the notebook.

@@ -12,6 +12,22 @@ The project's models as a standalone library and command line, the proposal's ma
 pip install amrpredict
 ```
 
+**0.4.0 is built but not yet published** (2026-12-21). It adds the XGBoost
+forecaster the API serves, so the library and the website answer the same way:
+
+```bash
+pip install "amrpredict[xgboost]"          # the extra, 56 MB, only if you want XGBoost
+FORECAST_MODEL=xgboost python -c "import amrpredict; print(amrpredict.forecast('ciprofloxacin', taxon_id=562, mic_value=4)['model_used'])"
+# XGBoost (trained)
+```
+
+Both forecasters ship in the wheel (14.4 MB, up from 6.2 MB — the 28 MB booster
+compresses well), and `FORECAST_MODEL` chooses between them exactly as it does
+in the backend. `xgboost` stays an **optional extra**: with the variable set but
+the extra missing, the library says so and answers with LightGBM instead of
+failing. Both paths were checked from a clean virtual environment against the
+built wheel on 2026-12-21. See [which model answers /forecast](forecast-model.md).
+
 0.2.0 is on TestPyPI (https://test.pypi.org/project/amrpredict/0.2.0/, 2026-10-13); it bundled the served forecaster but still the July k-mer RandomForest for genomes.
 
 | Function | Model (the website's) | Measured on data it never saw |
@@ -49,9 +65,9 @@ amrpredict antibiotics --model trend --compact | jq
 | Diagnostics | `print()` | `logging`, so `amrpredict antibiotics \| jq` isn't corrupted by stray output |
 | Model dir | Required constructor arg | Defaults to models bundled inside the wheel (`_paths.py` via `importlib.resources`) |
 | Predictor code | `ml_models/lgbm_predictor.py`, `genome_predictor.py`, `timeline_ml.py`, `rl_agent.py` | Ported from them (imports and logging only), same outputs: `backend/tests/test_library_parity.py` checks the forecaster, the k-mer genome model, the timeline ML model and the RL agent; the gene model is checked in CI's Docker job, where AMRFinderPlus is installed (`scripts/ci_library_genes.py` runs the wheel inside the image against `/api/predict/`) |
-| Dependencies | scikit-learn among them | LightGBM, pandas, NumPy, joblib only (the July RandomForest, the one pickled scikit-learn model, was removed in 0.3.0) |
+| Dependencies | scikit-learn among them | LightGBM, pandas, NumPy, joblib only (the July RandomForest, the one pickled scikit-learn model, was removed in 0.3.0); `xgboost` is an optional extra from 0.4.0 |
 | Import cost | numpy/pandas/lightgbm at import | Deferred via module `__getattr__` |
-| Tests | `unittest`, in CI | 55 pytest tests, in CI; pass on Python 3.9 and 3.13 |
+| Tests | `unittest`, in CI | 56 pytest tests, in CI; pass on Python 3.9 and 3.13 |
 
 The bundled files are the served ones: `experiments/promote.py --library` copies the forecaster, and `experiments/sync_library.py` the genome, timeline ML and RL models (`--check` reports any that differ). After promoting a new model, run them, bump the version in `amrpredict-lib/pyproject.toml` and rebuild (`python -m build`).
 

@@ -23,7 +23,7 @@ a biological simulation, not a trained model.
 from . import registry
 from ._paths import default_model_dir
 
-__version__ = '0.3.0'
+__version__ = '0.4.0'
 
 __all__ = [
     'forecast',

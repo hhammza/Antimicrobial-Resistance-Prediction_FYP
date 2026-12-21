@@ -26,6 +26,10 @@ FILES = {
     'genome_genes': ['model.txt', 'feature_meta.json', 'genome_metrics.json', 'species_profiles.npz'],
     'timeline_ml': ['model.txt', 'timeline_ml.json', 'timeline_metrics.json'],
     'rl_agent': ['policy.npz', 'rl_agent.json'],
+    # The XGBoost forecaster both serve when FORECAST_MODEL=xgboost. Without
+    # this the library would answer with LightGBM while the API answered with
+    # XGBoost, for the same isolate and the same setting (0.4.0 on).
+    'forecast_xgb': ['model.json', 'calibration.json', 'categories.json', 'metrics.json'],
 }
 
 

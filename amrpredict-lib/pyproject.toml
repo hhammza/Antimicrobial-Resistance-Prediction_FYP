@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "amrpredict"
-version = "0.3.0"
+version = "0.4.0"
 description = "Antimicrobial resistance prediction from bacterial genomes and MIC metadata"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -17,6 +17,7 @@ keywords = [
     "machine-learning",
     "genomics",
     "lightgbm",
+    "xgboost",
 ]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -38,7 +39,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=7.0", "build>=1.0", "twine>=4.0"]
+# The XGBoost forecaster is bundled but its package is not required: LightGBM
+# answers by default, and FORECAST_MODEL=xgboost needs this extra.
+#     pip install "amrpredict[xgboost]"
+xgboost = ["xgboost>=2.0"]
+dev = ["pytest>=7.0", "build>=1.0", "twine>=4.0", "xgboost>=2.0"]
 
 [project.scripts]
 amrpredict = "amrpredict.cli:main"

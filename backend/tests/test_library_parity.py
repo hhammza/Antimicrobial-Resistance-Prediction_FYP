@@ -7,11 +7,12 @@ ported from ml_models/lgbm_predictor.py) and of the model files. When both hold
 the same promoted run, any difference in output means the two loaders have
 drifted apart.
 
-A deployment running with FORECAST_MODEL=xgboost is a different run from the
-LightGBM the library bundles, so this skips rather than fails - the two are
-genuinely different models and comparing them proves nothing. The skip message
-says so, because a quiet skip here would otherwise hide a real divergence
-between what the API answers and what `pip install amrpredict` answers.
+Both read FORECAST_MODEL, so with the same setting both serve the same
+forecaster and this passes either way - that is what amrpredict 0.4.0 bundling
+the XGBoost forecaster bought. It still skips, with a message saying why, if
+the two ever hold different runs: an older installed library, or a backend
+promoted without `sync_library.py`. A quiet skip would otherwise hide a real
+divergence between what the API answers and what `pip install amrpredict` does.
 """
 import os
 import sys
@@ -46,10 +47,11 @@ class Parity(unittest.TestCase):
             raise unittest.SkipTest('a forecaster is missing')
         if cls.backend.run_id != cls.library.run_id:
             why = ('promote.py --library')
-            if cls.backend.algorithm != 'LightGBM':
-                why = (f'the backend is serving {cls.backend.algorithm} '
-                       '(FORECAST_MODEL) and the library bundles LightGBM, so '
-                       'the API and `pip install amrpredict` answer differently')
+            if cls.backend.algorithm != cls.library.algorithm:
+                why = (f'the backend is serving {cls.backend.algorithm} and the '
+                       f'library {cls.library.algorithm}. Both read '
+                       'FORECAST_MODEL, so an installed amrpredict older than '
+                       '0.4.0 is the usual cause')
             raise unittest.SkipTest(f'different runs: backend {cls.backend.run_id}, '
                                     f'library {cls.library.run_id} - {why}')
 

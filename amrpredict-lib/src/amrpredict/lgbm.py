@@ -131,6 +131,7 @@ class LGBMResistancePredictor:
         self.drug_class_map = DRUG_CLASS_MAP
         self.species_map = {}
         self.metrics = load_metrics(os.path.join(self.model_dir, self.METRICS_FILE))
+        self.algorithm = 'LightGBM'
         self.levels = {}
         self.known = {c: set() for c in self.CAT_FEATURES}
         self.known_taxon_pairs = set()
@@ -139,8 +140,7 @@ class LGBMResistancePredictor:
 
         if os.path.exists(model_path):
             try:
-                import lightgbm as lgb
-                self.model = lgb.Booster(model_file=model_path)
+                self.model = self._open_forecaster(model_path)
                 if os.path.exists(ab_rate_path):
                     self.ab_rate = joblib.load(ab_rate_path)
                 taxon_path = os.path.join(self.model_dir, 'taxon_ab_rate_full.joblib')
@@ -184,17 +184,56 @@ class LGBMResistancePredictor:
                     self.taxon_level = meta.get('taxon_level', 'strain')
                     self.threshold = float(meta.get('threshold', self.DEFAULT_THRESHOLD))
                     self.drug_class_map = meta.get('drug_class_map', DRUG_CLASS_MAP)
+                if self.algorithm == 'XGBoost':
+                    # The bundle's own calibrator, threshold and test numbers
+                    # replace the promoted LightGBM run's, which describe a
+                    # different model. The rate tables, the drug-class map and
+                    # the taxon level are shared: both models were trained on
+                    # the same prepared data.
+                    self.calibration = self.model.calibration
+                    self.threshold = self.model.threshold
+                    self.metrics = self.model.metrics
                 if self.taxon_level == 'species':
                     self.species_map = load_species_map(
                         os.path.join(self.model_dir, TAXON_SPECIES_FILE))
                 self.is_trained = True
-                _log.info(f"Model loaded from disk "
+                _log.info(f"{self.algorithm} model loaded from disk "
                       f"(run {self.run_id or 'unrecorded'}, taxon level {self.taxon_level}, "
+                      f"threshold {self.threshold}, "
                       f"calibration {(self.calibration or {}).get('method', 'none')}).")
             except Exception as e:
                 _log.warning(f"Could not load model: {e}")
         else:
             _log.info("No trained model found. Using heuristic predictions.")
+
+    def _open_forecaster(self, lgbm_path):
+        """The booster that scores the feature frame, per FORECAST_MODEL.
+
+        The deployed API reads the same environment variable, so with the same
+        setting the library and the API give the same probability for the same
+        isolate. Falls back to LightGBM rather than failing, so a machine
+        without the xgboost package still predicts.
+        """
+        if os.environ.get('FORECAST_MODEL', '').strip().lower() == 'xgboost':
+            bundle = os.path.join(self.model_dir, 'forecast_xgb')
+            if not os.path.exists(os.path.join(bundle, 'model.json')):
+                _log.warning('FORECAST_MODEL=xgboost but this install has no '
+                             'forecast_xgb bundle. Using LightGBM instead.')
+            else:
+                try:
+                    from .xgb import XGBForecaster
+                    model = XGBForecaster(bundle)
+                    self.algorithm = 'XGBoost'
+                    return model
+                except ImportError as e:
+                    _log.warning(f'{e}. Install amrpredict[xgboost] to serve it. '
+                                 'Using LightGBM instead.')
+                except Exception as e:
+                    _log.warning(f'Could not load the XGBoost bundle: {e}. '
+                                 'Using LightGBM instead.')
+        import lightgbm as lgb
+        self.algorithm = 'LightGBM'
+        return lgb.Booster(model_file=lgbm_path)
 
     def _heuristic_predict(self, antibiotic, taxon_id, mic_value=None, mic_sign=None, genus=None):
         """Rule-based fallback when no trained model exists."""
@@ -487,7 +526,7 @@ class LGBMResistancePredictor:
                          'taxon': float(X['taxon_ab_resistance_rate'].iloc[0]),
                          'genus': float(X['genus_ab_resistance_rate'].iloc[0])}
                 prob = float(self._calibrate(self.model.predict(X))[0])
-                model_used = 'LightGBM (trained)'
+                model_used = f'{self.algorithm} (trained)'
             except Exception as e:
                 _log.warning(f"Prediction error: {e}")
                 prob = self._heuristic_predict(antibiotic, taxon_id, mic_value, mic_sign, genus)
@@ -507,7 +546,10 @@ class LGBMResistancePredictor:
             'threshold': threshold,
             'model_used': model_used,
             'model_run': self.run_id,
-            'calibrated': bool(self.calibration) and model_used == 'LightGBM (trained)',
+            # The heuristic fallback has no calibrator, so its probability must
+            # not claim to be calibrated. Compared against the label built from
+            # the booster actually loaded, not a fixed one.
+            'calibrated': bool(self.calibration) and model_used == f'{self.algorithm} (trained)',
             'evidence': self._evidence(
                 antibiotic=antibiotic, taxon_id=taxon_id, taxon_used=taxon_used,
                 genus=genus, species=species,
@@ -548,7 +590,8 @@ class LGBMResistancePredictor:
     def status(self):
         return {
             'trained': self.is_trained,
-            'model_type': 'LightGBM Gradient Boosting',
+            'model_type': f'{self.algorithm} Gradient Boosting',
+            'algorithm': self.algorithm,
             'description': 'Forecasts antibiotic resistance from genome metadata and MIC values',
             'features': self.FINAL_FEATURES,
             'run_id': self.run_id,

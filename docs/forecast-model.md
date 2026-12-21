@@ -192,15 +192,36 @@ An instance too small for XGBoost should still answer, with the model it does
 have. To go back deliberately, remove the variable from the Render dashboard
 and redeploy; nothing has to be uninstalled.
 
-## One thing that does diverge
+## The library serves it too, from 0.4.0
 
-`pip install amrpredict` bundles the **LightGBM** forecaster and answers with
-it. With the API serving XGBoost, the library and the API give different
-probabilities for the same isolate. `test_library_parity.py` skips rather than
-fails in that case, with a message that says exactly this, because comparing
-two genuinely different models proves nothing. Closing the gap means publishing
-`amrpredict` 0.4.0 with the XGBoost bundle, which also makes `xgboost` a hard
-dependency of the library and adds 28 MB to the wheel.
+`amrpredict` 0.4.0 bundles the same `forecast_xgb/` directory and reads the
+same `FORECAST_MODEL` variable, so with the same setting the library and the
+API give the same probability for the same isolate:
+
+```bash
+pip install "amrpredict[xgboost]"
+FORECAST_MODEL=xgboost python -c "import amrpredict; print(amrpredict.forecast('ciprofloxacin', taxon_id=562, mic_value=4)['model_used'])"
+# XGBoost (trained)
+```
+
+`xgboost` is an **optional extra**, not a hard dependency: LightGBM answers by
+default, so an install that does not need XGBoost does not pay for it. With
+`FORECAST_MODEL=xgboost` set but the extra missing, the library logs
+
+> No module named 'xgboost'. Install amrpredict[xgboost] to serve it. Using
+> LightGBM instead.
+
+and answers with LightGBM rather than failing — the same rule the backend
+follows. Both behaviours were checked from a clean virtual environment against
+the built wheel.
+
+`backend/tests/test_library_parity.py` now **passes** under either setting
+instead of skipping. It still skips, with a message naming the cause, if the
+two ever hold different runs — an installed `amrpredict` older than 0.4.0, or a
+backend promoted without `experiments/sync_library.py`.
+
+`sync_library.py` copies the bundle, so it is part of the normal promotion
+routine and cannot be forgotten silently.
 
 ## Tests
 
