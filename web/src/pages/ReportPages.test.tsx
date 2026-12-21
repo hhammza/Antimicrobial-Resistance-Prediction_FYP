@@ -108,6 +108,84 @@ describe('/models', () => {
     }
   });
 
+  /* Section 6 is the nine-algorithm comparison. It is kept out of REPORT above
+     so the older assertions still see exactly one "Served" badge: this block
+     adds the block and a matching algorithm to health. */
+  const FAMILIES = {
+    source: 'notebooks 07 and 08', training_rows: 5_231_402, lab_test_rows: 129_633,
+    top_model: 'XGBoost', tied_with_top: [], best_deep_learning: 'MLP',
+    models: [
+      { name: 'XGBoost', family: 'gradient boosting', kept: 'tuned model', settings: 'learning rate 0.02, depth 10',
+        size: '652 trees', training_minutes: 24.8, lab_auc: 0.9108, lab_auc_ci: [0.9073, 0.914],
+        lab_auc_before_tuning: 0.9107, auc: 0.774, auc_ci: [0.7724, 0.7757], f1: 0.5311, brier: 0.1602,
+        accuracy: 0.5539, lab_accuracy: 0.7097, vme: 0.0988, me: 0.5814, lab_vme: 0.0534, lab_me: 0.41,
+        threshold: 0.16, behind_top: null },
+      { name: 'LightGBM', family: 'gradient boosting', kept: 'tuned model', settings: 'learning rate 0.1, leaves 63',
+        size: '336 trees', training_minutes: 1.3, lab_auc: 0.9086, lab_auc_ci: [0.905, 0.912],
+        lab_auc_before_tuning: 0.9081, auc: 0.7737, auc_ci: [0.772, 0.7754], f1: 0.52, brier: 0.16,
+        accuracy: 0.54, lab_accuracy: 0.7003, vme: 0.0886, me: 0.6033, lab_vme: 0.0486, lab_me: 0.4266,
+        threshold: 0.15, behind_top: { gap: 0.00222, ci: [0.00196, 0.0025], clearly_behind: true } },
+      { name: 'MLP', family: 'deep learning', kept: 'notebook 07 model', settings: 'learning rate 0.003',
+        size: '72,898 parameters', training_minutes: 28, lab_auc: 0.9091, lab_auc_ci: [0.9055, 0.9126],
+        lab_auc_before_tuning: 0.9091, auc: 0.7734, auc_ci: [0.7717, 0.7751], f1: 0.53, brier: 0.16,
+        accuracy: 0.55, lab_accuracy: 0.7, vme: 0.0983, me: 0.58, lab_vme: 0.053, lab_me: 0.41,
+        threshold: 0.16, behind_top: { gap: 0.00173, ci: [0.00145, 0.00202], clearly_behind: true } },
+      { name: 'CNN', family: 'deep learning', kept: 'tuned model', settings: 'learning rate 0.001',
+        size: '42,657 parameters', training_minutes: 96.6, lab_auc: 0.9073, lab_auc_ci: [0.9037, 0.9108],
+        lab_auc_before_tuning: 0.9065, auc: 0.7729, auc_ci: [0.7713, 0.7746], f1: 0.53, brier: 0.16,
+        accuracy: 0.55, lab_accuracy: 0.7, vme: 0.0854, me: 0.6, lab_vme: 0.05, lab_me: 0.42,
+        threshold: 0.15, behind_top: { gap: 0.00351, ci: [0.00314, 0.00391], clearly_behind: true } },
+    ],
+    transfer_learning: [
+      { name: 'MLP, pre-trained and fine-tuned (transfer learning)', lab_auc: 0.9102, lab_auc_ci: [0.9066, 0.9134], vme: 0.1032, me: 0.3075 },
+      { name: 'MLP, laboratory rows only (no transfer)', lab_auc: 0.9099, lab_auc_ci: [0.9064, 0.9132], vme: 0.1096, me: 0.2959 },
+    ],
+  };
+
+  it('lists every algorithm compared, and marks the one being served', async () => {
+    const health = { ...HEALTH, models: { ...HEALTH.models,
+      lgbm_forecasting: { ...HEALTH.models.lgbm_forecasting, algorithm: 'XGBoost' } } };
+    mockBackend({ 'health/': { body: health },
+                  'models/': { body: { ...REPORT, model_families: FAMILIES } } });
+    renderPage(<Models />, '/models');
+    expect(await screen.findByText('Every algorithm we compared')).toBeInTheDocument();
+
+    /* Scoped to the comparison table: the prose beside it names some of these
+       models too, so a page-wide query would match twice. */
+    const table = screen.getByText('Model comparison').closest('.glass-card') as HTMLElement;
+    const rowFor = (name: string) =>
+      within(table).getByText(name, { selector: 'span' }).closest('tr') as HTMLElement;
+    for (const name of ['XGBoost', 'LightGBM', 'MLP', 'CNN']) {
+      expect(rowFor(name)).toBeInTheDocument();
+    }
+    // The backend says XGBoost, so that row carries the badge - not LightGBM,
+    // which the page used to name as the forecaster in fixed text.
+    const servedRow = rowFor('XGBoost');
+    expect(servedRow).toHaveClass('report-best-row');
+    expect(within(servedRow).getByText('Served')).toBeInTheDocument();
+    expect(rowFor('LightGBM')).not.toHaveClass('report-best-row');
+
+    // The top model has no gap; the others show one with its verdict
+    expect(within(servedRow).getByText('top model')).toBeInTheDocument();
+    expect(within(table).getByText('−0.0022')).toBeInTheDocument();
+    expect(within(table).getAllByText('real gap').length).toBe(3);
+
+    // Tuning that was not kept is said so, rather than shown as a flat gain
+    expect(within(table).getAllByText('tuning not kept').length).toBe(1);
+    expect(within(table).getByText('652 trees')).toBeInTheDocument();
+    expect(screen.getByText(/5,231,402 training rows/)).toBeInTheDocument();
+    expect(screen.getAllByText(/129,633/).length).toBeGreaterThan(0);
+    expect(screen.getByText('Transfer learning')).toBeInTheDocument();
+    expect(screen.getByText(/pre-trained and fine-tuned/)).toBeInTheDocument();
+  });
+
+  it('leaves the comparison out when the report has none', async () => {
+    mockBackend({ 'health/': { body: HEALTH }, 'models/': { body: REPORT } });
+    renderPage(<Models />, '/models');
+    expect(await screen.findByText('How we split train and test')).toBeInTheDocument();
+    expect(screen.queryByText('Every algorithm we compared')).toBeNull();
+  });
+
   it('says why when the report is missing', async () => {
     mockBackend({ 'health/': { body: HEALTH }, 'models/': { status: 404, body: { error: 'model_report.json not found: run experiments/export_report.py' } } });
     renderPage(<Models />, '/models');

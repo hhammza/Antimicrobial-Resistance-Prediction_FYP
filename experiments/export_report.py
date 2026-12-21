@@ -277,6 +277,107 @@ def roc_curves(previous=None):
     return out
 
 
+COMPARISON = os.path.join(RESULTS, 'forecast_comparison', 'complete_tuned')
+
+
+def model_families(previous=None):
+    """The nine model families notebooks 07 and 08 compared, for /models.
+
+    This is a different question from `runs`. Those are LightGBM runs that vary
+    the protocol - the split, the encoding, the threshold rule - to show what
+    each design decision is worth. This block varies the *algorithm* with the
+    protocol held fixed: the same 5,231,402 training rows, the same
+    genome-grouped test split, the same 14 features, each family tuned over
+    several learning rates on validation genomes and then tested once.
+
+    Read from experiments/results/forecast_comparison/complete_tuned/, which is
+    gitignored and never deployed, so where it is missing the block already in
+    the committed report is kept rather than dropped - the same rule the ROC
+    curves follow.
+    """
+    csv = os.path.join(COMPARISON, 'comparison.csv')
+    if not os.path.exists(csv):
+        if previous and previous.get('model_families'):
+            print('[report] no forecast_comparison/complete_tuned; kept the '
+                  'model-family comparison from the last report')
+            return previous['model_families']
+        return None
+
+    table = pd.read_csv(csv, index_col=0)
+    summary = load_json(COMPARISON, 'summary.json') or {}
+
+    # How far each model is behind the top one, with the paired genome
+    # bootstrap's interval: the column that says whether a gap is real.
+    behind = {}
+    sig = os.path.join(COMPARISON, 'significance.csv')
+    if os.path.exists(sig):
+        for name, row in pd.read_csv(sig, index_col=0).iterrows():
+            behind[name] = {
+                'gap': round(float(row['behind the top model by']), 5),
+                'ci': [round(float(row['95% low']), 5), round(float(row['95% high']), 5)],
+                'clearly_behind': bool(row['clearly behind']),
+            }
+
+    def num(row, column, places=4):
+        value = row.get(column)
+        return None if value is None or pd.isna(value) else round(float(value), places)
+
+    models = []
+    for name, row in table.iterrows():
+        models.append({
+            'name': name,
+            'family': row.get('family'),
+            'kept': row.get('kept'),
+            'settings': (summary.get('chosen_settings') or {}).get(name),
+            'size': row.get('size'),
+            'training_minutes': num(row, 'training minutes', 1),
+            # The figure the project selects on: laboratory-measured rows, where
+            # the label is a measurement and not a computational call.
+            'lab_auc': num(row, 'lab AUC'),
+            'lab_auc_ci': [num(row, 'lab AUC low'), num(row, 'lab AUC high')],
+            'lab_auc_before_tuning': num(row, 'lab AUC before tuning'),
+            'auc': num(row, 'AUC'),
+            'auc_ci': [num(row, 'AUC low'), num(row, 'AUC high')],
+            'f1': num(row, 'F1'),
+            'brier': num(row, 'Brier'),
+            'accuracy': num(row, 'accuracy'),
+            'lab_accuracy': num(row, 'lab accuracy'),
+            'vme': num(row, 'missed resistant (VME)'),
+            'me': num(row, 'false resistant (ME)'),
+            'lab_vme': num(row, 'lab VME'),
+            'lab_me': num(row, 'lab ME'),
+            'threshold': num(row, 'threshold', 2),
+            'behind_top': behind.get(name),
+        })
+    models.sort(key=lambda m: (m['lab_auc'] is None, -(m['lab_auc'] or 0)))
+
+    transfer = []
+    path = os.path.join(COMPARISON, 'transfer_learning.csv')
+    if os.path.exists(path):
+        for name, row in pd.read_csv(path, index_col=0).iterrows():
+            transfer.append({
+                'name': name,
+                'lab_auc': num(row, 'lab AUC'),
+                'lab_auc_ci': [num(row, 'low'), num(row, 'high')],
+                'vme': num(row, 'missed resistant (VME)'),
+                'me': num(row, 'false resistant (ME)'),
+            })
+        transfer.sort(key=lambda m: -(m['lab_auc'] or 0))
+
+    return {
+        'source': 'notebooks/07_forecasting_model_comparison.ipynb (untuned) and '
+                  'notebooks/08_model_tuning.ipynb (tuned)',
+        'training_rows': summary.get('training_rows'),
+        'search_rows': summary.get('search_rows'),
+        'lab_test_rows': summary.get('lab_test_rows'),
+        'top_model': summary.get('top_model'),
+        'tied_with_top': summary.get('tied_with_top') or [],
+        'best_deep_learning': summary.get('best_deep_learning'),
+        'models': models,
+        'transfer_learning': transfer,
+    }
+
+
 def lab_auc(m):
     lab = (m.get('test_by_label_source') or {}).get('lab') or {}
     return round(float(lab['auc_roc']), 4) if lab.get('auc_roc') is not None else None
@@ -372,6 +473,7 @@ def main():
         'roc': roc_curves(previous),
         'shipped': shipped,
         'genome_runs': genome_runs(),
+        'model_families': model_families(previous),
     }
     report['clean_version'] = 'v7'
     # Which cleaning version each served model's run used, from its metrics
@@ -384,8 +486,9 @@ def main():
     report['training_profiles'] = training_profiles([r['id'] for r in report['runs']])
     with open(OUT, 'w') as fh:
         json.dump(report, fh, separators=(',', ':'))
-    print(f'[report] {len(report["runs"])} runs → {os.path.relpath(OUT, ROOT)} '
-          f'({os.path.getsize(OUT) / 1024:.0f} KB)')
+    families = (report.get('model_families') or {}).get('models') or []
+    print(f'[report] {len(report["runs"])} runs, {len(families)} model families '
+          f'→ {os.path.relpath(OUT, ROOT)} ({os.path.getsize(OUT) / 1024:.0f} KB)')
 
 
 if __name__ == '__main__':

@@ -582,7 +582,14 @@ def model_report():
     if status != 200 or 'error' in report:
         return render_template('models.html', report=None,
                                error=report.get('error', f'Backend returned HTTP {status}'))
-    return render_template('models.html', report=report, error=None)
+    # Which algorithm /forecast is answering with, so the "Served" badge in the
+    # model comparison follows the backend instead of a hard-coded name. The
+    # health call is cached; a failure just leaves the badge off.
+    health = model_health() or {}
+    served_family = ((health.get('models') or {}).get('lgbm_forecasting')
+                     or {}).get('algorithm')
+    return render_template('models.html', report=report, error=None,
+                           served_family=served_family)
 
 
 @app.route('/genes')

@@ -8,6 +8,7 @@ import { pyFixed, thousands } from '../lib/metrics';
 import { usePageEffects, useTitle } from '../lib/pageEffects';
 import { shownGenomeRuns, type ModelReport, type ShippedModel } from '../lib/report';
 import { useModelReport } from '../lib/useReport';
+import { useHealth } from '../lib/health';
 import GenomeDemo from './models/GenomeDemo';
 import { aucFigure, drugFigure, errorFigure, genomeFigure, learningFigure, rocFigure, seenFigure } from './models/charts';
 import CellLoader from '../components/CellLoader';
@@ -19,6 +20,10 @@ const f3 = (x: number) => pyFixed(x, 3);
 const f2 = (x: number) => pyFixed(x, 2);
 const p0 = (x: number) => pyFixed(100 * x, 0);
 const p1 = (x: number) => pyFixed(100 * x, 1);
+const f0 = (x: number) => pyFixed(x, 0);
+/** A report figure that may be absent: formatted, or an em dash. */
+const num = (x: number | null | undefined, as: (v: number) => string) =>
+  (typeof x === 'number' && Number.isFinite(x) ? as(x) : '\u2014');
 
 /** A report chart: drawn from the report, redrawn with the theme. */
 function Chart({ id, report, build, height }: {
@@ -130,6 +135,7 @@ function DeployedCard({ m, which, icon, report }: { m: ShippedModel; which: 'lig
 }
 
 function Report({ report }: { report: ModelReport }) {
+  const { health } = useHealth();
   const s = report.split;
   const g = s.strategies.grouped;
   const r = s.strategies.random;
@@ -141,6 +147,11 @@ function Report({ report }: { report: ModelReport }) {
   const a9r = report.runs.find(x => x.id === 'A9_threshold_f1');
   const a6b = report.runs.find(x => x.id === 'A6b_lab_only_no_mic');
   const gr = shownGenomeRuns(report.genome_runs);
+  const fam = report.model_families;
+  /* Which family /forecast is actually answering with, so the badge follows the
+     backend instead of a hard-coded name. health reports the booster it loaded
+     ('XGBoost' or 'LightGBM'), which matches the comparison's row names. */
+  const servedFamily = health?.models?.lgbm_forecasting?.algorithm ?? null;
   const servedId = sh?.kmer?.run_id ?? null;
   const served = gr.runs.filter(x => x.id === servedId);
   const total = s.total_rows;
@@ -330,7 +341,7 @@ function Report({ report }: { report: ModelReport }) {
       <div className="mb-5" id="experiments">
         <div className="sec-eyebrow">Section 3</div>
         <h2 className="sec-title">All experiment runs</h2>
-        <p className="sec-sub mb-4">Every run from <code>experiments/</code> on the complete BV-BRC data (cleaning {report.clean_version || 'v7'}), scored on the test genomes it held out. The bars show the 95% confidence interval, resampled by genome.</p>
+        <p className="sec-sub mb-4">Every run from <code>experiments/</code> on the complete BV-BRC data (cleaning {report.clean_version || 'v7'}), scored on the test genomes it held out. The bars show the 95% confidence interval, resampled by genome. These runs all use LightGBM and vary the <em>protocol</em>; for the nine <strong>algorithms</strong> compared on identical data, see <a href="#families">Section 6</a>.</p>
         <div className="glass-card mb-4">
           <h6 className="card-section-title mb-1"><BioIcon icon="bi-bar-chart-steps" className="text-accent me-2" />AUC-ROC by run</h6>
           <Chart id="aucChart" report={report} build={aucFigure} height={140 + 24 * report.runs.length} />
@@ -488,6 +499,149 @@ function Report({ report }: { report: ModelReport }) {
               </table>
             </div>
           </div>
+        </div>
+      )}
+
+
+      {/* ── Section 6: which algorithm, protocol held fixed ─────── */}
+      {fam && fam.models.length > 0 && (
+        <div className="mb-5" id="families">
+          <div className="sec-eyebrow">Section 6</div>
+          <h2 className="sec-title">Every algorithm we compared</h2>
+          <p className="sec-sub mb-4">
+            Sections 1 to 4 vary the <em>protocol</em> with LightGBM held fixed. This section does the
+            opposite: <strong>nine model families on identical data</strong> — the same{' '}
+            {fam.training_rows ? thousands(fam.training_rows) : '5,231,402'} training rows, the same
+            genome-grouped test split, the same 14 features. Each family was tuned over several
+            learning rates on validation genomes, then tested <strong>once</strong>. Scores are on the{' '}
+            {fam.lab_test_rows ? thousands(fam.lab_test_rows) : '129,633'} <strong>laboratory-measured</strong>{' '}
+            test rows, where the label is a real measurement rather than a computational call.
+          </p>
+
+          <div className="glass-card mb-4">
+            <h6 className="card-section-title"><i className="bi bi-table text-accent me-2"></i>Model comparison</h6>
+            <div className="table-responsive">
+              <table className="table table-custom table-sm mb-0">
+                <thead><tr>
+                  <th>Model</th><th>Family</th><th>Lab AUC [95% CI]</th><th>Before tuning</th>
+                  <th>Behind top</th><th>AUC, all rows</th><th>VME</th><th>ME</th><th>Thr</th><th>Size</th><th>Train</th>
+                </tr></thead>
+                <tbody>
+                  {fam.models.map(m => (
+                    <tr key={m.name} className={m.name === servedFamily ? 'report-best-row' : undefined}>
+                      <td>
+                        <span className="text-white small fw-700">{m.name}</span>
+                        {m.name === servedFamily && <> <span className="status-badge trained ms-1">Served</span></>}
+                        {m.settings && <div className="caption-text">{m.settings}</div>}
+                      </td>
+                      <td className="small text-muted">{m.family}</td>
+                      <td className="font-mono small text-nowrap">
+                        {num(m.lab_auc, f3)}
+                        {m.lab_auc_ci[0] != null && m.lab_auc_ci[1] != null && (
+                          <div className="caption-text">{f3(m.lab_auc_ci[0])} to {f3(m.lab_auc_ci[1])}</div>)}
+                      </td>
+                      <td className="font-mono small">{num(m.lab_auc_before_tuning, f3)}
+                        {m.kept === 'notebook 07 model' && <div className="caption-text">tuning not kept</div>}</td>
+                      <td className="font-mono small text-nowrap">
+                        {m.behind_top
+                          ? <>−{m.behind_top.gap.toFixed(4)}
+                              <div className="caption-text">
+                                {m.behind_top.clearly_behind ? 'real gap' : 'within noise'}
+                              </div></>
+                          : <span className="text-accent">top model</span>}
+                      </td>
+                      <td className="font-mono small">{num(m.auc, f3)}</td>
+                      <td className="font-mono small">{num(m.vme, p1)}%</td>
+                      <td className="font-mono small">{num(m.me, p1)}%</td>
+                      <td className="font-mono small">{num(m.threshold, f2)}</td>
+                      <td className="small text-muted text-nowrap">{m.size}</td>
+                      <td className="font-mono small text-nowrap">
+                        {m.training_minutes != null ? `${f0(m.training_minutes)} min` : ''}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="caption-text mt-2 mb-0">
+              <strong>Lab AUC</strong> is the figure this project selects on. <strong>Before tuning</strong> is
+              notebook 07's score for the same family; where tuning did not hold up on the complete data, notebook 07's
+              model was kept and the two columns match. <strong>Behind top</strong> is the gap to{' '}
+              {fam.top_model || 'the best model'} in a paired bootstrap resampled by genome — &ldquo;real gap&rdquo;
+              means the interval excludes zero. <strong>VME</strong> is a resistant isolate called susceptible,
+              the dangerous error; <strong>ME</strong> is a false resistant call.
+            </p>
+          </div>
+
+          <div className="row g-4">
+            <div className="col-lg-7">
+              <div className="info-card h-100">
+                <h6 className="card-section-title"><i className="bi bi-lightbulb text-accent me-2" />What this comparison settled</h6>
+                <ul className="small mb-0 ps-3">
+                  <li className="mb-2"><strong>The boosted trees, the MLP and the CNN finish within 0.004 lab AUC
+                    of each other.</strong> Seven of the nine sit in a band narrower than the gap between the best
+                    and the worst of them and logistic regression. The algorithm is not what limits this task —
+                    the labels and the features are.</li>
+                  <li className="mb-2"><strong>Deep learning did not win.</strong> The best network (the MLP,{' '}
+                    {fam.models.find(m => m.name === 'MLP')?.lab_auc?.toFixed(4) || '0.9091'}) is behind three
+                    gradient-boosted tree models while taking about 20× longer to train than LightGBM.</li>
+                  <li className="mb-2"><strong>Tuning changed the scores, not the ranking.</strong> Only the random
+                    forest really moved (0.9014 → 0.9075). XGBoost gained +0.0001 and stayed first.</li>
+                  <li><strong>The gaps are real but small.</strong> Every gap below is significant in the paired
+                    bootstrap, which is a statement about precision on 129,633 rows, not about clinical importance:
+                    XGBoost's lead over LightGBM is 0.0022 lab AUC.</li>
+                </ul>
+              </div>
+            </div>
+            <div className="col-lg-5">
+              <div className="info-card h-100">
+                <h6 className="card-section-title"><i className="bi bi-shield-exclamation text-accent me-2" />The error trade-off, again</h6>
+                <p className="small mb-2">
+                  Lab AUC ranks the models; it is not the only thing that matters. The <strong>CNN</strong> misses
+                  the fewest resistant isolates of all nine (VME{' '}
+                  {num(fam.models.find(m => m.name === 'CNN')?.vme ?? null, p1)}%) while ranking seventh, and{' '}
+                  <strong>LightGBM</strong> is second on that measure at{' '}
+                  {num(fam.models.find(m => m.name === 'LightGBM')?.vme ?? null, p1)}%, against{' '}
+                  {num(fam.models.find(m => m.name === 'XGBoost')?.vme ?? null, p1)}% for XGBoost.
+                </p>
+                <p className="small mb-0">
+                  Which to serve is therefore a judgement, not a readout. See{' '}
+                  <Link to="/forecast">the forecaster</Link> for the model answering now, and the project's
+                  <code className="ms-1">docs/forecast-model.md</code> for why.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {fam.transfer_learning && fam.transfer_learning.length > 0 && (
+            <div className="glass-card mt-4">
+              <h6 className="card-section-title"><BioIcon icon="bi-arrow-left-right" className="text-accent me-2" />Transfer learning</h6>
+              <p className="small text-muted mb-2">
+                Does pre-training a network on the computational labels and fine-tuning it on the laboratory ones
+                beat training on the laboratory rows alone? Scored on laboratory rows only, so these compare with
+                each other.
+              </p>
+              <div className="table-responsive">
+                <table className="table table-custom table-sm mb-0">
+                  <thead><tr><th>Setup</th><th>Lab AUC [95% CI]</th><th>VME</th><th>ME</th></tr></thead>
+                  <tbody>
+                    {fam.transfer_learning.map(t => (
+                      <tr key={t.name}>
+                        <td className="small">{t.name}</td>
+                        <td className="font-mono small text-nowrap">{num(t.lab_auc, f3)}
+                          {t.lab_auc_ci[0] != null && t.lab_auc_ci[1] != null && (
+                            <span className="text-muted"> [{f3(t.lab_auc_ci[0])}–{f3(t.lab_auc_ci[1])}]</span>)}</td>
+                        <td className="font-mono small">{num(t.vme, p1)}%</td>
+                        <td className="font-mono small">{num(t.me, p1)}%</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="caption-text mt-2 mb-0">
+                The gain from transfer is real but very small, and smaller than the spread between model families.
+              </p>
+            </div>
+          )}
         </div>
       )}
 

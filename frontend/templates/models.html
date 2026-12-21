@@ -310,7 +310,7 @@
   <div class="mb-5" id="experiments">
     <div class="sec-eyebrow">Section 3</div>
     <h2 class="sec-title">All experiment runs</h2>
-    <p class="sec-sub mb-4">Every run from <code>experiments/</code> on the complete BV-BRC data (cleaning {{ report.clean_version or 'v7' }}), scored on the test genomes it held out. The bars show the 95% confidence interval, resampled by genome.</p>
+    <p class="sec-sub mb-4">Every run from <code>experiments/</code> on the complete BV-BRC data (cleaning {{ report.clean_version or 'v7' }}), scored on the test genomes it held out. The bars show the 95% confidence interval, resampled by genome. These runs all use LightGBM and vary the <em>protocol</em>; for the nine <strong>algorithms</strong> compared on identical data, see <a href="#families">Section 6</a>.</p>
 
     <div class="glass-card mb-4">
       <h6 class="card-section-title mb-1"><i class="bi bi-bar-chart-steps text-accent me-2"></i>AUC-ROC by run</h6>
@@ -489,6 +489,116 @@
         </table>
       </div>
     </div>
+  </div>
+  {% endif %}
+
+  {% set fam = report.model_families %}
+  {% if fam and fam.models %}
+  <div class="mb-5" id="families">
+    <div class="sec-eyebrow">Section 6</div>
+    <h2 class="sec-title">Every algorithm we compared</h2>
+    <p class="sec-sub mb-4">
+      Sections 1 to 4 vary the <em>protocol</em> with LightGBM held fixed. This section does the opposite:
+      <strong>nine model families on identical data</strong> &mdash; the same
+      {{ '{:,}'.format(fam.training_rows) if fam.training_rows else '5,231,402' }} training rows, the same
+      genome-grouped test split, the same 14 features. Each family was tuned over several learning rates on
+      validation genomes, then tested <strong>once</strong>. Scores are on the
+      {{ '{:,}'.format(fam.lab_test_rows) if fam.lab_test_rows else '129,633' }}
+      <strong>laboratory-measured</strong> test rows, where the label is a real measurement rather than a
+      computational call.
+    </p>
+
+    <div class="glass-card mb-4">
+      <h6 class="card-section-title"><i class="bi bi-table text-accent me-2"></i>Model comparison</h6>
+      <div class="table-responsive">
+        <table class="table table-custom table-sm mb-0">
+          <thead><tr>
+            <th>Model</th><th>Family</th><th>Lab AUC [95% CI]</th><th>Before tuning</th>
+            <th>Behind top</th><th>AUC, all rows</th><th>VME</th><th>ME</th><th>Thr</th><th>Size</th><th>Train</th>
+          </tr></thead>
+          <tbody>
+          {% for m in fam.models %}
+            {% set is_served = served_family and m.name == served_family %}
+            <tr{% if is_served %} class="report-best-row"{% endif %}>
+              <td>
+                <span class="text-white small fw-700">{{ m.name }}</span>{% if is_served %}
+                <span class="status-badge trained ms-1">Served</span>{% endif %}
+                {% if m.settings %}<div class="caption-text">{{ m.settings }}</div>{% endif %}
+              </td>
+              <td class="small text-muted">{{ m.family }}</td>
+              <td class="font-mono small text-nowrap">{{ '%.3f' | format(m.lab_auc) }}
+                {% if m.lab_auc_ci and m.lab_auc_ci[0] is not none %}
+                <div class="caption-text">{{ '%.3f' | format(m.lab_auc_ci[0]) }} to {{ '%.3f' | format(m.lab_auc_ci[1]) }}</div>{% endif %}</td>
+              <td class="font-mono small">{{ '%.3f' | format(m.lab_auc_before_tuning) if m.lab_auc_before_tuning is not none else '&mdash;' | safe }}
+                {% if m.kept == 'notebook 07 model' %}<div class="caption-text">tuning not kept</div>{% endif %}</td>
+              <td class="font-mono small text-nowrap">
+                {% if m.behind_top %}&minus;{{ '%.4f' | format(m.behind_top.gap) }}
+                  <div class="caption-text">{{ 'real gap' if m.behind_top.clearly_behind else 'within noise' }}</div>
+                {% else %}<span class="text-accent">top model</span>{% endif %}</td>
+              <td class="font-mono small">{{ '%.3f' | format(m.auc) }}</td>
+              <td class="font-mono small">{{ '%.1f' | format(100 * m.vme) }}%</td>
+              <td class="font-mono small">{{ '%.1f' | format(100 * m.me) }}%</td>
+              <td class="font-mono small">{{ '%.2f' | format(m.threshold) }}</td>
+              <td class="small text-muted text-nowrap">{{ m.size }}</td>
+              <td class="font-mono small text-nowrap">{% if m.training_minutes is not none %}{{ '%.0f' | format(m.training_minutes) }} min{% endif %}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="caption-text mt-2 mb-0">
+        <strong>Lab AUC</strong> is the figure this project selects on. <strong>Before tuning</strong> is
+        notebook 07's score for the same family; where tuning did not hold up on the complete data, notebook 07's
+        model was kept and the two columns match. <strong>Behind top</strong> is the gap to
+        {{ fam.top_model or 'the best model' }} in a paired bootstrap resampled by genome &mdash; &ldquo;real
+        gap&rdquo; means the interval excludes zero. <strong>VME</strong> is a resistant isolate called
+        susceptible, the dangerous error; <strong>ME</strong> is a false resistant call.
+      </p>
+    </div>
+
+    <div class="info-card">
+      <h6 class="card-section-title"><i class="bi bi-lightbulb text-accent me-2"></i>What this comparison settled</h6>
+      <ul class="small mb-0 ps-3">
+        <li class="mb-2"><strong>The boosted trees, the MLP and the CNN finish within 0.004 lab AUC of each
+          other.</strong> The algorithm is not what limits this task &mdash; the labels and the features are.</li>
+        <li class="mb-2"><strong>Deep learning did not win.</strong> The best network is behind three
+          gradient-boosted tree models while taking about 20&times; longer to train than LightGBM.</li>
+        <li class="mb-2"><strong>Tuning changed the scores, not the ranking.</strong> Only the random forest
+          really moved (0.9014 &rarr; 0.9075). XGBoost gained +0.0001 and stayed first.</li>
+        <li><strong>Lab AUC is not the only thing that matters.</strong> The CNN misses the fewest resistant
+          isolates of all nine while ranking seventh, so which model to serve is a judgement, not a readout.</li>
+      </ul>
+    </div>
+
+    {% if fam.transfer_learning %}
+    <div class="glass-card mt-4">
+      <h6 class="card-section-title"><i class="bi bi-arrow-left-right text-accent me-2"></i>Transfer learning</h6>
+      <p class="small text-muted mb-2">
+        Does pre-training a network on the computational labels and fine-tuning it on the laboratory ones beat
+        training on the laboratory rows alone? Scored on laboratory rows only.
+      </p>
+      <div class="table-responsive">
+        <table class="table table-custom table-sm mb-0">
+          <thead><tr><th>Setup</th><th>Lab AUC [95% CI]</th><th>VME</th><th>ME</th></tr></thead>
+          <tbody>
+          {% for t in fam.transfer_learning %}
+            <tr>
+              <td class="small">{{ t.name }}</td>
+              <td class="font-mono small text-nowrap">{{ '%.3f' | format(t.lab_auc) }}
+                {% if t.lab_auc_ci and t.lab_auc_ci[0] is not none %}
+                <span class="text-muted">[{{ '%.3f' | format(t.lab_auc_ci[0]) }}&ndash;{{ '%.3f' | format(t.lab_auc_ci[1]) }}]</span>{% endif %}</td>
+              <td class="font-mono small">{{ '%.1f' | format(100 * t.vme) }}%</td>
+              <td class="font-mono small">{{ '%.1f' | format(100 * t.me) }}%</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="caption-text mt-2 mb-0">
+        The gain from transfer is real but very small, and smaller than the spread between model families.
+      </p>
+    </div>
+    {% endif %}
   </div>
   {% endif %}
 

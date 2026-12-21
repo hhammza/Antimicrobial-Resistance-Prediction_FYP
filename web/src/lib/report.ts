@@ -132,6 +132,49 @@ export interface Strategy {
   [k: string]: unknown;
 }
 
+/** One algorithm from the notebook 07/08 comparison (report.model_families). */
+export interface FamilyResult {
+  name: string;
+  family?: string | null;
+  /** 'tuned model' or 'notebook 07 model', when tuning did not hold up */
+  kept?: string | null;
+  settings?: string | null;
+  /** trees, parameters or weights - the units differ by family, so it is text */
+  size?: string | null;
+  training_minutes?: number | null;
+  lab_auc: number | null;
+  lab_auc_ci: (number | null)[];
+  lab_auc_before_tuning: number | null;
+  auc: number | null;
+  auc_ci: (number | null)[];
+  f1: number | null;
+  brier: number | null;
+  accuracy: number | null;
+  lab_accuracy: number | null;
+  vme: number | null;
+  me: number | null;
+  lab_vme: number | null;
+  lab_me: number | null;
+  threshold: number | null;
+  /** how far behind the top model, with the paired genome bootstrap's interval */
+  behind_top?: { gap: number; ci: number[]; clearly_behind: boolean } | null;
+}
+
+export interface ModelFamilies {
+  source: string;
+  training_rows?: number | null;
+  search_rows?: number | null;
+  lab_test_rows?: number | null;
+  top_model?: string | null;
+  tied_with_top?: string[];
+  best_deep_learning?: string | null;
+  models: FamilyResult[];
+  transfer_learning?: {
+    name: string; lab_auc: number | null; lab_auc_ci: (number | null)[];
+    vme: number | null; me: number | null;
+  }[];
+}
+
 export interface ModelReport {
   generated_at: string;
   best_run: string;
@@ -162,6 +205,7 @@ export interface ModelReport {
   shipped?: { lightgbm: ShippedModel; kmer: ShippedModel } | null;
   genome_runs?: GenomeRun[] | null;
   insights?: { icon: string; title: string; text: string; evidence: string }[];
+  model_families?: ModelFamilies | null;
   [k: string]: unknown;
 }
 

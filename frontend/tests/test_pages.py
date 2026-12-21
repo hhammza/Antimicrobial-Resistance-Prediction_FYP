@@ -76,6 +76,69 @@ class EveryPage(unittest.TestCase):
         self.assertIn(app.LIB_VERSION, library)
 
 
+class ModelComparison(unittest.TestCase):
+    """Section 6 of /models: the nine algorithms notebooks 07 and 08 compared.
+
+    This is what gets shown at the evaluation to answer "which models did you
+    try?", so the table has to list every family and mark the one actually
+    answering /forecast - which the page reads from /api/health/, not from
+    fixed text, because the served model can be switched with FORECAST_MODEL.
+    """
+
+    FAMILIES = (MODEL_REPORT.get('model_families') or {}).get('models') or []
+
+    def page(self, algorithm='XGBoost'):
+        health = {'models': {'lgbm_forecasting': {'algorithm': algorithm}}}
+        with mock.patch.object(app, 'model_health', return_value=health), \
+                mock.patch.object(app, 'backend_get', side_effect=fake_backend):
+            return client().get('/models').get_data(as_text=True)
+
+    @unittest.skipUnless(FAMILIES, 'model_report.json has no model_families block')
+    def test_lists_every_model_family(self):
+        html = self.page()
+        self.assertIn('Every algorithm we compared', html)
+        for model in self.FAMILIES:
+            self.assertIn(model['name'], html, model['name'])
+            if model.get('size'):
+                self.assertIn(model['size'], html, model['name'])
+
+    @unittest.skipUnless(FAMILIES, 'model_report.json has no model_families block')
+    def test_marks_the_served_model_from_health(self):
+        """The badge follows the backend, so it moves when FORECAST_MODEL does."""
+        for algorithm in ('XGBoost', 'LightGBM'):
+            html = self.page(algorithm)
+            row = next(part for part in html.split('<tr')
+                       if 'status-badge trained' in part and 'fw-700' in part)
+            self.assertIn(algorithm, row)
+            self.assertIn('report-best-row', row)
+
+    @unittest.skipUnless(FAMILIES, 'model_report.json has no model_families block')
+    def test_no_badge_when_health_is_silent(self):
+        """A health call that failed should leave the badge off, not guess."""
+        with mock.patch.object(app, 'model_health', return_value={}), \
+                mock.patch.object(app, 'backend_get', side_effect=fake_backend):
+            html = client().get('/models').get_data(as_text=True)
+        self.assertIn('Every algorithm we compared', html)
+        families = html.split('Every algorithm we compared')[1]
+        self.assertNotIn('status-badge trained', families.split('Updating this page')[0])
+
+    @unittest.skipUnless(FAMILIES, 'model_report.json has no model_families block')
+    def test_says_which_gaps_are_real(self):
+        html = self.page()
+        self.assertIn('top model', html)
+        self.assertIn('real gap', html)
+
+    def test_section_is_absent_when_the_report_has_no_comparison(self):
+        """An older report, or a clone without the gitignored notebook outputs."""
+        trimmed = {k: v for k, v in MODEL_REPORT.items() if k != 'model_families'}
+        with mock.patch.object(app, 'model_health', return_value={}), \
+                mock.patch.object(app, 'backend_get',
+                                  side_effect=lambda e, timeout=10: (trimmed, 200)):
+            html = client().get('/models').get_data(as_text=True)
+        self.assertNotIn('Every algorithm we compared', html)
+        self.assertIn('All experiment runs', html)
+
+
 class BatchPage(unittest.TestCase):
     def test_no_file_says_so(self):
         with mock.patch.object(app, 'model_health', return_value={}):
